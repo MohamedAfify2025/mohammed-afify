@@ -86,11 +86,11 @@
     <div class="ma-header-actions">
       <button id="languageToggle" class="ma-language" type="button" aria-label="Switch language">EN</button>
       <a class="ma-account" id="maAccountLink" href="student-login.html" data-i18n="navAccount">حسابي</a>
-      <a class="ma-admin-link" href="admin-dashboard.html" aria-label="لوحة إدارة المنصة الشاملة">
+      <a class="ma-admin-link" href="admin-dashboard.html" aria-label="لوحة إدارة المنصة الشاملة" hidden>
         <span class="ma-admin-full" data-i18n="navAdmin">إدارة المنصة</span>
         <span class="ma-admin-short" data-i18n="navAdminShort">الإدارة</span>
       </a>
-      <a class="ma-join" id="maJoinLink" href="student-login.html" data-i18n="navJoin">ابدأ التعلّم</a>
+      <a class="ma-join" id="maJoinLink" href="student-subscribe.html" data-i18n="navJoin">ابدأ التعلّم</a>
     </div>
   </div>
 </header>
@@ -137,7 +137,7 @@
       </div>
     </section>
 
-<section class="section guest-course-access" id="courseAccessNotice" aria-label="Course access notice"><div class="container" style="padding:22px 24px;border:1px solid #dce7ef;border-radius:18px;background:#f7fbff;text-align:center"><strong>محتوى الدروس الكاملة متاح بعد تفعيل الاشتراك</strong><p style="margin:8px 0 0;color:#5c6b80">يمكنك استعراض المجالات والدورات هنا، والتواصل معنا لمعرفة تفاصيل التسجيل والوصول إلى المحتوى التعليمي.</p><a class="button button-primary" href="academy-access.html" style="margin-top:14px">اطلب تفاصيل الدورات</a></div></section>
+<section class="section guest-course-access" id="courseAccessNotice" aria-label="Guest course access"><div class="container" style="padding:22px 24px;border:1px solid #dce7ef;border-radius:18px;background:#f7fbff;text-align:center"><strong>استعرض الدورات بدون إنشاء حساب</strong><p style="margin:8px 0 0;color:#5c6b80">تصفّح أسماء الدورات ووصفها ومحاورها أولًا. عند اختيار دورة، يمكنك مشاهدة تفاصيلها ثم إرسال طلب الاشتراك. الدروس الكاملة متاحة بعد اعتماد الاشتراك.</p><a class="button button-primary" href="academy-access.html" style="margin-top:14px">استكشف الدورات المتاحة</a></div></section>
 <style>
   #adminCourseAccessPanel { display:none; }
   body.ma-admin-session #courseAccessNotice { display:none !important; }
