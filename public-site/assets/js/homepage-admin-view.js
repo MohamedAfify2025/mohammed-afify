@@ -10,6 +10,11 @@
   let client = null;
   let checking = false;
 
+  const adminNavLink = document.querySelector(".ma-admin-link");
+  function setAdminNavigationVisible(visible) {
+    if (adminNavLink) adminNavLink.hidden = !visible;
+  }
+
   function isConfigured() {
     return Boolean(
       window.supabase?.createClient &&
@@ -19,6 +24,7 @@
   }
 
   function enableAdminHome() {
+    setAdminNavigationVisible(true);
     document.body.classList.add("ma-admin-session");
 
     const accountLink = document.getElementById("maAccountLink");
@@ -36,6 +42,7 @@
   }
 
   function enableStudentHome() {
+    setAdminNavigationVisible(false);
     const accountLink = document.getElementById("maAccountLink");
     const joinLink = document.getElementById("maJoinLink");
 
@@ -51,6 +58,7 @@
   }
 
   function enableTeacherHome() {
+    setAdminNavigationVisible(false);
     const accountLink = document.getElementById("maAccountLink");
     const joinLink = document.getElementById("maJoinLink");
     if (accountLink) {
@@ -64,6 +72,7 @@
   }
 
   function resetGuestHome() {
+    setAdminNavigationVisible(false);
     document.body.classList.remove("ma-admin-session");
     const accountLink = document.getElementById("maAccountLink");
     const joinLink = document.getElementById("maJoinLink");
@@ -72,8 +81,8 @@
       accountLink.setAttribute("aria-label", "تسجيل الدخول إلى حسابي");
     }
     if (joinLink) {
-      joinLink.href = "student-login.html";
-      joinLink.setAttribute("aria-label", "ابدأ التعلّم");
+      joinLink.href = "student-subscribe.html";
+      joinLink.setAttribute("aria-label", "إنشاء حساب وطلب اشتراك");
     }
   }
 
