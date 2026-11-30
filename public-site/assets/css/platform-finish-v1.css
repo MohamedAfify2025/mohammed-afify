@@ -612,3 +612,76 @@ body.ma-platform-page a {
     padding-top: 14px;
   }
 }
+
+
+/* FINAL COURSE CARD VISUAL MATCH — BUSINESS / PYTHON / EXCEL */
+#courses #courseGrid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  grid-auto-rows:1fr!important;
+  gap:19px!important;
+}
+#courses #courseGrid > article.course-card{
+  display:flex!important;
+  flex-direction:column!important;
+  align-self:stretch!important;
+  height:100%!important;
+  min-height:580px!important;
+  overflow:hidden!important;
+}
+#courses #courseGrid > article.course-card > .course-art,
+#courses #courseGrid > article.course-card > .course-art.course-image-art,
+#courses #courseGrid > article.course-card > .course-art.business-grade2-reference{
+  display:block!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:220px!important;
+  min-height:220px!important;
+  max-height:220px!important;
+  flex:0 0 220px!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  padding:0!important;
+  margin:0!important;
+}
+#courses #courseGrid > article.course-card > .course-art > img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  margin:0!important;
+  padding:0!important;
+}
+#courses #courseGrid > article.course-card > .course-body{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-height:0!important;
+}
+#courses #courseGrid > article.course-card > .course-body > p{
+  flex:1 1 auto!important;
+  min-height:76px!important;
+}
+#courses #courseGrid > article.course-card > .course-body > .text-link{
+  margin-top:auto!important;
+}
+@media(max-width:1000px){
+ #courses #courseGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:650px){
+ #courses #courseGrid{grid-template-columns:minmax(0,1fr)!important}
+ #courses #courseGrid > article.course-card{min-height:0!important}
+ #courses #courseGrid > article.course-card > .course-art,
+ #courses #courseGrid > article.course-card > .course-art.course-image-art,
+ #courses #courseGrid > article.course-card > .course-art.business-grade2-reference{
+  height:190px!important;min-height:190px!important;max-height:190px!important;
+  flex-basis:190px!important
+ }
+ #courses #courseGrid > article.course-card > .course-body > p{min-height:0!important}
+}
