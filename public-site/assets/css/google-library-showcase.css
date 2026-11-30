@@ -313,3 +313,99 @@
 }
 
 /* GOOGLE LIBRARY SHOWCASE V1 END */
+
+
+/* IMAGE-LED LIBRARY CARDS — MATCH THE COURSE CARD REFERENCE */
+#googleSitesLibrary .gs-home-grid{
+ display:grid!important;
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ grid-auto-rows:1fr!important;
+ align-items:stretch!important;
+ gap:18px!important;
+}
+#googleSitesLibrary .gs-home-card{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ min-height:390px!important;
+ height:100%!important;
+ padding:0!important;
+ overflow:hidden!important;
+ border:1px solid #dce6ef!important;
+ border-radius:20px!important;
+ border-top:1px solid #dce6ef!important;
+ background:#fff!important;
+ box-shadow:0 9px 25px rgba(20,39,65,.09)!important;
+}
+#googleSitesLibrary .gs-home-card .gs-home-image{
+ display:block!important;
+ position:relative!important;
+ flex:0 0 170px!important;
+ width:100%!important;
+ height:170px!important;
+ min-height:170px!important;
+ overflow:hidden!important;
+ padding:0!important;
+ margin:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:#e8eff5!important;
+ box-shadow:none!important;
+}
+#googleSitesLibrary .gs-home-card .gs-home-image img{
+ display:block!important;
+ width:100%!important;
+ height:100%!important;
+ object-fit:cover!important;
+ object-position:center!important;
+}
+#googleSitesLibrary .gs-home-card > span:not(.gs-home-image){
+ position:absolute!important;
+ top:146px!important;
+ inset-inline-end:17px!important;
+ z-index:2!important;
+ width:48px!important;
+ height:48px!important;
+ border-radius:14px!important;
+ border:3px solid #fff!important;
+}
+#googleSitesLibrary .gs-home-card h3,
+#googleSitesLibrary .gs-home-card p,
+#googleSitesLibrary .gs-home-card b{
+ margin-inline:19px!important;
+}
+#googleSitesLibrary .gs-home-card h3{
+ margin-top:30px!important;
+ margin-bottom:8px!important;
+ min-height:54px!important;
+}
+#googleSitesLibrary .gs-home-card p{
+ flex:1 1 auto!important;
+ min-height:66px!important;
+ margin-bottom:16px!important;
+}
+#googleSitesLibrary .gs-home-card b{
+ align-self:flex-start!important;
+ margin-top:auto!important;
+ margin-bottom:18px!important;
+}
+#googleSitesLibrary .gs-home-card::after{z-index:0!important;pointer-events:none!important}
+#googleSitesLibrary .gs-home-card:hover .gs-home-image img{
+ transform:scale(1.045);
+ transition:transform .35s ease;
+}
+@media(max-width:1100px){
+ #googleSitesLibrary .gs-home-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+ #googleSitesLibrary .gs-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #googleSitesLibrary .gs-home-card{min-height:360px!important}
+ #googleSitesLibrary .gs-home-card .gs-home-image{height:145px!important;min-height:145px!important;flex-basis:145px!important}
+ #googleSitesLibrary .gs-home-card > span:not(.gs-home-image){top:121px!important}
+ #googleSitesLibrary .gs-home-card h3{font-size:15px!important;min-height:48px!important}
+}
+@media(max-width:420px){
+ #googleSitesLibrary .gs-home-grid{grid-template-columns:minmax(0,1fr)!important}
+ #googleSitesLibrary .gs-home-card{min-height:0!important}
+ #googleSitesLibrary .gs-home-card p{min-height:0!important}
+}
