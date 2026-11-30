@@ -1,87 +1,88 @@
-# خطة ربط طلبات إدراك ERP مع Odoo CRM
+# EDRAK ERP — Secure website-to-CRM intake plan
 
-## الهدف
-تحويل مساري الموقع إلى سجلات قابلة للمتابعة داخل CRM:
-1. طلب عرض سعر أو Demo.
-2. اقتراح تطوير ميزة جديدة.
+## Current implementation state
+The V2 preview now has two separate request modes:
+- Quote / Demo request.
+- New feature suggestion.
 
-**الحالة الحالية:** نموذج V2 تجريبي محلي فقط. لا يوجد إرسال شبكي أو ربط CRM في هذا الفرع.
+The form requires explicit contact consent. The remote intake path is optional and disabled by default. When configured, the browser sends the form to an HTTPS endpoint and a Cloudflare Turnstile token. No Odoo password, API key, or Turnstile secret is embedded in the website.
 
-## البنية الموصى بها
-المتصفح لا يتصل مباشرة بقاعدة بيانات Odoo أو ORM/RPC ولا يحمل كلمة مرور أو API key.
+The Odoo-side integration module is delivered separately in the TEST integration package as `addons/edrak_website_leads`. It is not installed on the user's Odoo server yet.
 
-المسار الموصى به:
-1. نموذج الموقع يرسل JSON عبر HTTPS إلى endpoint وسيط موثوق.
-2. endpoint يتحقق من صحة البيانات، ومكافحة الإغراق، ويطبق قواعد التكرار.
-3. endpoint ينشئ أو يحدّث سجلًا في `crm.lead` على بيئة TEST أولًا.
-4. يعيد رقم الطلب ورسالة نجاح عامة للمتصفح، دون كشف تفاصيل النظام الداخلية.
+## Architecture
+1. Browser validates required fields and obtains a Turnstile token using the public sitekey.
+2. Browser sends a JSON request to `POST /edrak/v1/website-request`.
+3. Odoo validates the exact Origin against a configured allowlist.
+4. Odoo verifies the Turnstile token server-side with Cloudflare Siteverify.
+5. Odoo validates product key, request type, consent, lengths, numbers, email, and request UUID.
+6. Odoo creates one `crm.lead` using a fixed allowlisted field mapping, under server-side `sudo()`.
+7. A SQL unique constraint on the external UUID prevents duplicate CRM leads for the same request ID, including concurrent retries.
 
-يمكن تنفيذ الوسيط كـ Odoo controller داخل موديول تكامل مستقل على Odoo 18 Community، أو كخدمة خلفية منفصلة. لا يُستخدم مشروع Supabase الخاص بالعضويات لمجرد تمرير الطلبات، ولا تُكشف مفاتيح `service_role` في المتصفح.
+## Odoo addon
+- Technical name: `edrak_website_leads`
+- Odoo target: 18.0 Community
+- Dependency: `crm`
+- Route: `/edrak/v1/website-request`
+- Disabled until `edrak_website_leads.enabled=1`.
+- Environment defaults to `production`; for the local test database it must be explicitly set to `test`.
+- Does not create Contacts, send email or WhatsApp, convert leads to opportunities, or mutate LIVE.
 
-## عقد البيانات المقترح
+Additional CRM fields retain product key/name, request kind, city, business activity, expected users, branches, selected features, feature title/details/priority, consent, source, and external request UUID.
 
-```json
-{
-  "request_id": "EDK-client-generated-id",
-  "request_type": "quote_demo",
-  "name": "اسم صاحب الطلب",
-  "phone": "+20...",
-  "email": "optional@example.com",
-  "company": "اسم المنشأة",
-  "activity": "طبيعة النشاط",
-  "city": "المدينة",
-  "product_key": "nursery",
-  "product_name": "إدارة الحضانات",
-  "users_count": 5,
-  "branches_count": 2,
-  "selected_features": ["الحضور والانصراف", "الرسوم والمصروفات"],
-  "feature_title": "",
-  "feature_details": "",
-  "feature_priority": "",
-  "notes": "",
-  "consent": true,
-  "submitted_at": "ISO-8601"
-}
-```
+## Known TEST environment
+The working notes for this project identify:
+- Odoo TEST service: `odoo-test-18.0`
+- Database: `edraak2000_test`
+- HTTP port: `8071`
+- Local endpoint: `http://127.0.0.1:8071/edrak/v1/website-request?db=edraak2000_test`
 
-في اقتراح الميزة تكون قيمة `request_type` هي `feature_request`، وتُملأ حقول الميزة، بينما لا تكون المميزات المختارة مطلوبة.
+These values are for local TEST only. They are not a public URL and must not be used from the live GitHub Pages site.
 
-## خريطة CRM المقترحة
+## TEST Turnstile keys
+Cloudflare publishes dummy credentials for testing:
+- Public test sitekey: `1x00000000000000000000AA`
+- Server-side test secret: `1x0000000000000000000000000000000AA`
 
-| بيانات الموقع | حقل Odoo المقترح |
+They are for test environments only. The module explicitly rejects the documented test secret when its environment is set to `production`. Do not copy test keys into LIVE.
+
+## System parameters for TEST
+Set these in the Odoo TEST database after the module is installed:
+
+| Parameter | Test value |
 |---|---|
-| الاسم | `contact_name` |
-| الشركة / المنشأة | `partner_name` أو ربط/إنشاء `res.partner` حسب سياسة CRM |
-| الهاتف | `phone` |
-| البريد | `email_from` |
-| نوع الطلب والمنتج | عنوان `crm.lead.name` + حقول مخصصة |
-| النشاط، المدينة، عدد المستخدمين والفروع | حقول مخصصة على `crm.lead` |
-| المميزات المطلوبة | حقل نصي منظم أو علاقة مخصصة |
-| الميزة الجديدة وتفاصيلها وأولويتها | حقول مخصصة + وصف/رسالة في سجل المتابعة |
-| مصدر الطلب | مصدر/وسم «موقع إدراك ERP» |
-| فئة الطلب | وسم «طلب عرض/Demo» أو «اقتراح ميزة» |
+| `edrak_website_leads.enabled` | `1` |
+| `edrak_website_leads.environment` | `test` |
+| `edrak_website_leads.turnstile_secret` | Cloudflare TEST secret above |
+| `edrak_website_leads.allowed_origins` | Exact development origins, e.g. `http://localhost:5500,https://mohamedafify2025.github.io` |
+| `edrak_website_leads.team_id` | Optional existing TEST CRM team id |
+| `edrak_website_leads.user_id` | Optional existing TEST salesperson user id |
 
-يفضّل إنشاء حقول مخصصة واضحة للتقارير بدل وضع كل البيانات في وصف نصي فقط. يمكن اعتماد `type='lead'` افتراضيًا، ويُترك تحويله إلى فرصة وفق سير العمل داخل CRM.
+For a real production endpoint, configure real Turnstile credentials, set `environment=production`, and set `allowed_hostnames` to the exact hostname returned by Cloudflare. Never use wildcard Origins.
 
-## ضوابط الأمان والجودة
-- HTTPS فقط.
-- عدم وضع أي سر أو كلمة مرور Odoo في HTML أو JavaScript.
-- التحقق الخادمي من الحقول والأحجام والقيم المتوقعة، وعدم الوثوق بقيم الواجهة.
-- تحديد معدل الطلبات، وحقل honeypot، وإضافة CAPTCHA عند الحاجة.
-- دعم `request_id` لمنع إنشاء سجل مكرر عند إعادة الإرسال.
-- معالجة التكرار بالهاتف/البريد وفق سياسة متفق عليها؛ لا يتم دمج أو استبدال سجل قديم تلقائيًا.
-- تحديد صلاحيات الموديول الوسيط بحيث ينشئ سجلات CRM اللازمة فقط.
-- تسجيل الأخطاء داخليًا دون إظهار stack traces أو بيانات حساسة للزائر.
-- إضافة نص موافقة واضح على معالجة بيانات التواصل قبل الإطلاق.
-- اختبار الإرسال والتكرار والرفض والأخطاء على قاعدة TEST قبل أي إعداد LIVE.
+## Local browser test
+1. Run the HTML preview from a local HTTP server, not `file://`: `py -m http.server 5500`.
+2. Configure the HTML's `LEADS_CONFIG.endpoint` to the local TEST endpoint above and `siteKey` to the public test sitekey.
+3. Add `http://localhost:5500` to `allowed_origins` in Odoo TEST.
+4. Complete the form and submit. A success response returns an external request UUID.
+5. Check CRM in `edraak2000_test`.
 
-## قرارات مطلوبة قبل التنفيذ
-- عنوان Odoo الخاص ببيئة TEST وطريقة الوصول المسموح بها.
-- اسم قاعدة TEST التي ستستقبل الطلبات.
-- هل يتم إنشاء Lead فقط أم Opportunity بعد مراجعة المبيعات؟
-- أسماء الفرق/المستخدمين ومراحل CRM والوسوم المراد استخدامها.
-- الحقول المخصصة المعتمدة، وسياسة التكرار والإشعارات.
-- نص الخصوصية والموافقة، وهل يلزم CAPTCHA.
+A PowerShell reachability test and an explicit TEST Lead creation script are included in the package. The script creates a dummy TEST lead only when invoked with `-Send`.
 
-## نطاق التنفيذ التالي
-بعد اعتماد هذه القرارات، يُنشأ موديول تكامل مستقل، ويُربط نموذج V2 به على TEST. لا تُستخدم بيانات LIVE ولا يُنشر شيء على الموقع العام قبل نجاح اختبار شامل وموافقة صريحة.
+## Controls and limitations
+- The route accepts only the nine known product keys.
+- Browser-supplied Odoo model names, record IDs, stage IDs, or arbitrary fields are never accepted.
+- Request body is capped at 32 KiB.
+- Honeypot is included; Turnstile verification is mandatory.
+- Exact Origin allowlist is used for cross-origin browser calls.
+- No automatic fuzzy phone/email merge is performed. Idempotency only applies to the same request UUID.
+- Add rate limiting at the public reverse proxy / Cloudflare edge before any public launch.
+- The local test endpoint is not accessible to public visitors and must never be exposed by opening firewall ports solely for this preview.
+
+## Release gate
+Do not install on LIVE, merge the website PR, or enable the public endpoint until:
+- the addon passes the local TEST installation and request tests;
+- quote, demo, and feature-suggestion flows are verified;
+- CAPTCHA failure, duplicate UUID, invalid Origin, and malformed payload tests pass;
+- sales confirms CRM ownership/team/stage workflow;
+- approved real Odoo screenshots and privacy notice are added;
+- the user explicitly approves the production deployment.
