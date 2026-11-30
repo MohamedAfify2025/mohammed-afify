@@ -45,3 +45,35 @@
     }
 }
 /* BUSINESS COURSE REFERENCE CARD V1 END */
+/* EQUAL COURSE CARD DIMENSIONS — ALL COURSE TYPES */
+/* Normalize every course thumbnail, including the special business cover. */
+#courses .course-grid{align-items:stretch!important;grid-auto-rows:1fr!important}
+#courses .course-grid>.course-card{
+ display:flex!important;flex-direction:column!important;height:100%!important;
+ min-height:0!important;align-self:stretch!important;overflow:hidden!important
+}
+#courses .course-grid>.course-card .course-art,
+#courses .course-grid>.course-card .course-art.course-image-art,
+#courses .course-grid>.course-card .course-art.business-grade2-reference{
+ width:100%!important;height:220px!important;min-height:220px!important;
+ max-height:220px!important;flex:0 0 220px!important;aspect-ratio:auto!important;
+ overflow:hidden!important
+}
+#courses .course-grid>.course-card .course-art img{
+ width:100%!important;height:100%!important;object-fit:cover!important;
+ object-position:center center!important
+}
+#courses .course-grid>.course-card .course-body{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ min-width:0!important
+}
+#courses .course-grid>.course-card .course-body .text-link,
+#courses .course-grid>.course-card .course-body>a:last-child{margin-top:auto!important}
+@media(max-width:650px){
+ #courses .course-grid>.course-card .course-art,
+ #courses .course-grid>.course-card .course-art.course-image-art,
+ #courses .course-grid>.course-card .course-art.business-grade2-reference{
+  height:190px!important;min-height:190px!important;max-height:190px!important;
+  flex-basis:190px!important
+ }
+}
