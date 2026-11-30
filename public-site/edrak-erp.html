@@ -276,6 +276,14 @@ html,body{max-width:100%;overflow-x:clip}
 /* Exact approved artwork: natural ratio, no crop, overlays, filters, shadows or motion. */
 .approved-artwork-page{display:block;width:100%;margin:0;padding:0;overflow:hidden;background:#06182b;line-height:0}
 .approved-artwork-page-image{display:block;width:100%;height:auto;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;filter:none;transform:none;object-fit:unset;animation:none}
+
+/* Invisible clickable regions precisely overlay the original artwork. They do not affect its appearance or dimensions. */
+.approved-artwork-page{position:relative}
+.approved-artwork-hotspots{position:absolute;inset:0;z-index:3;pointer-events:none}
+.approved-artwork-hotspot{position:absolute;display:block;padding:0;margin:0;border:0;border-radius:8px;background:transparent;pointer-events:auto;cursor:pointer;text-decoration:none}
+.approved-artwork-hotspot:hover{background:transparent}
+.approved-artwork-hotspot:focus{outline:none}
+.approved-artwork-hotspot:focus-visible{outline:2px solid rgba(255,255,255,.98);outline-offset:2px;box-shadow:0 0 0 5px rgba(0,220,202,.72)}
 </style>
 </head>
 <body>
@@ -286,6 +294,26 @@ html,body{max-width:100%;overflow-x:clip}
        width="1672" height="941"
        alt="التصميم المعتمد لواجهة EDRAK ERP"
        fetchpriority="high" decoding="async">
+  <nav class="approved-artwork-hotspots" aria-label="روابط التنقل داخل التصميم">
+    <a class="approved-artwork-hotspot" style="left:2.63%;top:.74%;width:14.59%;height:7%" href="#home" aria-label="الصفحة الرئيسية"></a>
+    <a class="approved-artwork-hotspot" style="left:19.68%;top:1.91%;width:13.76%;height:5.42%" href="#request" aria-label="اطلب استشارة مجانية"></a>
+    <a class="approved-artwork-hotspot" style="left:35.83%;top:2.13%;width:7.18%;height:5.21%" href="#journey" aria-label="رحلة العميل"></a>
+    <a class="approved-artwork-hotspot" style="left:43.18%;top:2.13%;width:8.97%;height:5.21%" href="#pricing" aria-label="الاشتراك والتسعير"></a>
+    <a class="approved-artwork-hotspot" style="left:52.81%;top:2.13%;width:5.98%;height:5.21%" href="#videos" aria-label="الفيديوهات"></a>
+    <a class="approved-artwork-hotspot" style="left:59.93%;top:2.13%;width:7.24%;height:5.21%" href="odoo-solutions.html" aria-label="منتجات Odoo"></a>
+    <a class="approved-artwork-hotspot" style="left:68.12%;top:2.13%;width:6.64%;height:5.21%" href="#products" aria-label="حلول إدراك"></a>
+    <a class="approved-artwork-hotspot" style="left:75%;top:1.91%;width:5.2%;height:5.42%" href="#home" aria-label="الرئيسية"></a>
+    <a class="approved-artwork-hotspot" style="left:83.07%;top:.64%;width:13.1%;height:7%" href="index.html#home" aria-label="موقع Mohammed Afify"></a>
+
+    <a class="approved-artwork-hotspot" style="left:8.37%;top:23.91%;width:8.73%;height:13.28%" href="#products" aria-label="حلول متعددة القطاعات"></a>
+    <a class="approved-artwork-hotspot" style="left:16.15%;top:15.41%;width:8.37%;height:12.75%" href="#product-hr" aria-label="إدارة الموارد البشرية"></a>
+    <a class="approved-artwork-hotspot" style="left:26.91%;top:11.48%;width:8.25%;height:12.86%" href="#journey" aria-label="إدارة العمليات ورحلة العميل"></a>
+    <a class="approved-artwork-hotspot" style="left:38.1%;top:18.91%;width:8.49%;height:13.39%" href="#request" aria-label="التقارير والبيانات والاحتياجات"></a>
+    <a class="approved-artwork-hotspot" style="left:43.6%;top:33.58%;width:8.97%;height:13.5%" href="odoo-solutions.html" aria-label="التكامل مع Odoo"></a>
+
+    <a class="approved-artwork-hotspot" style="left:57.36%;top:52.71%;width:16.45%;height:7.65%" href="#request" aria-label="ناقش احتياجاتك"></a>
+    <a class="approved-artwork-hotspot" style="left:75.12%;top:52.71%;width:18.72%;height:7.65%" href="#products" aria-label="استكشف المنتجات"></a>
+  </nav>
 </section>
 <section class="section wrap" id="products"><div class="section-head"><span class="kicker">PRODUCT PORTFOLIO</span><h2>اختر الحل المناسب لنشاطك</h2><p>تسعة منتجات في ترتيب المحفظة المعتمد. افتح تفاصيل أي منتج لاستكشاف نطاقه وإرسال طلبك.</p></div><div class="filters" id="filters"><button class="filter active" data-filter="all">كل المنتجات (9)</button><button class="filter" data-filter="education">تعليم</button><button class="filter" data-filter="health">صحة</button><button class="filter" data-filter="business">أعمال وإدارة</button></div><div class="grid" id="productGrid"></div><div class="note">تنبيه توثيقي: تفاصيل المنتجات تُعرض وفق المعلومات المتاحة. الوظائف النهائية وأي تخصيصات إضافية يتم اعتمادها بعد الاجتماع وتحليل الاحتياج، ولا تعني هذه النسخة أن كل الوظائف أو بيئات Demo منشورة بالفعل.</div></section>
 <section class="section wrap" id="videos"><div class="section-head"><span class="kicker">VIDEO SHOWCASE</span><h2>شاهد الحلول أثناء الاستخدام</h2><p>تم الاحتفاظ برابطي فيديو الحضانة والسنتر الموجودين بالفعل في صفحة حلول Odoo الحالية.</p></div><div class="video-panel"><div class="video-grid"><article><h3>إدارة الحضانات — إدراك</h3><p>الفيديو الموجود في الصفحة الحالية</p><div class="video-frame"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/3RYYtbRna7o" title="فيديو إدارة الحضانات" allowfullscreen></iframe></div><a href="https://youtu.be/3RYYtbRna7o" target="_blank" rel="noopener">فتح الفيديو على YouTube ↗</a></article><article><h3>إدارة السناتر التعليمية</h3><p>الفيديو الموجود في الصفحة الحالية</p><div class="video-frame"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/jjnN_baSALM?start=15" title="فيديو إدارة السناتر" allowfullscreen></iframe></div><a href="https://www.youtube.com/watch?v=jjnN_baSALM&t=15s" target="_blank" rel="noopener">فتح الفيديو على YouTube ↗</a></article></div></div><p class="muted">لم أضع فيديوهات افتراضية لباقي المنتجات؛ يمكن إضافتها عند تسجيلها واعتماد روابطها.</p></section>
@@ -366,7 +394,7 @@ let currentMode='quote';
 function render(filter='all'){
  grid.innerHTML='';
  products.filter(p=>filter==='all'||p.cat===filter).forEach(p=>{
-  const el=document.createElement('article');el.className='product';
+  const el=document.createElement('article');el.className='product';el.id='product-'+p.key;
   el.innerHTML='<div class="product-top"><span class="num">EDRAK / '+p.n+'</span><span class="icon">'+p.icon+'</span></div><h3>'+p.name+'</h3><div class="en">'+p.en+'</div><p>'+p.desc+'</p><div class="tags"><span class="tag">تفاصيل المنتج</span><span class="tag">طلب عرض / Demo</span></div><div class="product-actions"><button class="smallbtn primary" data-details="'+p.key+'">استكشف المميزات</button><button class="smallbtn" data-request="'+p.key+'" data-mode="quote">طلب عرض</button></div>';
   grid.append(el);
  });
