@@ -84,6 +84,21 @@ dialog{border:0;border-radius:20px;padding:0;width:min(700px,calc(100% - 24px));
           <div class="field full"><label for="featurePriority">أهمية الميزة</label><select id="featurePriority"><option value="مهمة">مهمة</option><option value="عالية / مؤثرة على التشغيل">عالية / مؤثرة على التشغيل</option><option value="تحسينية / مستقبلية">تحسينية / مستقبلية</option></select></div>
         </div>
       </div>
+
+      <div class="field full" style="margin:16px 0">
+        <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600">
+          <input id="consent" type="checkbox" required style="margin-top:5px">
+          <span>أوافق على التواصل معي بخصوص هذا الطلب، واستخدام بيانات التواصل والتفاصيل التي أدخلتها للرد عليه ومتابعته.</span>
+        </label>
+      </div>
+      <div id="turnstilePanel" class="subpanel hidden">
+        <h3>التحقق من الطلب</h3>
+        <div id="turnstileWidget"></div>
+        <small>يُستخدم هذا التحقق لحماية نموذج التواصل من الرسائل الآلية.</small>
+      </div>
+      <div class="hp-field" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">
+        <label>اترك هذا الحقل فارغًا<input id="website" type="text" tabindex="-1" autocomplete="off"></label>
+      </div>
       <p><button class="btn" type="submit" id="submitRequest">حفظ الطلب التجريبي</button> <button class="smallbtn" type="button" id="exportRequests">تصدير الطلبات التجريبية JSON</button></p>
     </form>
     <div class="result" id="formResult" aria-live="polite"></div>
@@ -95,6 +110,34 @@ dialog{border:0;border-radius:20px;padding:0;width:min(700px,calc(100% - 24px));
 <dialog id="details"><div class="modal-head"><h2 id="modalTitle">تفاصيل المنتج</h2><button class="x" id="closeModal">إغلاق ✕</button></div><div class="modal-body" id="modalBody"></div></dialog>
 <script>
 'use strict';
+// Public endpoint URL and Turnstile SITEKEY only. Never place an Odoo password or Turnstile secret here.
+const LEADS_CONFIG = { endpoint: '', siteKey: '' };
+let edrakTurnstileToken = '';
+let edrakTurnstileWidgetId = null;
+function configureRemoteIntake(){
+ const panel=document.getElementById('turnstilePanel');
+ if(!LEADS_CONFIG.endpoint || !LEADS_CONFIG.siteKey) return;
+ try {
+  const endpointUrl=new URL(LEADS_CONFIG.endpoint,window.location.href);
+  if(window.location.protocol==='https:' && endpointUrl.protocol!=='https:') throw new Error('HTTPS is required for the website endpoint.');
+ } catch(error) { console.error('EDRAK intake configuration:',error); return; }
+ panel.classList.remove('hidden');
+ document.getElementById('submitRequest').textContent='إرسال الطلب إلى فريق إدراك';
+ const script=document.createElement('script');
+ script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+ script.async=true;script.defer=true;
+ script.onload=()=>{
+  if(!window.turnstile) return;
+  edrakTurnstileWidgetId=window.turnstile.render('#turnstileWidget',{
+   sitekey:LEADS_CONFIG.siteKey,
+   callback:token=>{edrakTurnstileToken=token},
+   'expired-callback':()=>{edrakTurnstileToken=''},
+   'error-callback':()=>{edrakTurnstileToken=''}
+  });
+ };
+ script.onerror=()=>console.error('Could not load Cloudflare Turnstile.');
+ document.head.append(script);
+}
 const products=[
 {key:"nursery",n:"01",name:"إدارة الحضانات",en:"Nursery Management",cat:"education",icon:"🧸",desc:"تنظيم بيانات الأطفال والإجراءات اليومية للحضانة، مع متابعة الحضور والفصول والرسوم والخدمات.",features:["ملف الطفل والأسرة","الحضور والانصراف","الفصول والمجموعات","الرسوم والمصروفات","الأنشطة والخدمات","متابعة بيانات الطفل"],status:"فيديو موجود",video:"https://youtu.be/3RYYtbRna7o"},
 {key:"tutoring",n:"02",name:"إدارة السناتر التعليمية",en:"Tutoring Center Management",cat:"education",icon:"🎓",desc:"تنظيم بيانات الطلاب والمجموعات والحصص والحضور ومتابعة العمل داخل المركز التعليمي.",features:["المجموعات التعليمية","تسجيل الطلاب","تنظيم الحصص والجلسات","متابعة الحضور","بيانات الطلاب والمعلمين","متابعة الخدمات التعليمية"],status:"فيديو موجود",video:"https://www.youtube.com/watch?v=jjnN_baSALM&t=15s"},
@@ -157,14 +200,53 @@ document.getElementById('closeModal').onclick=()=>dialog.close();dialog.addEvent
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 function downloadText(filename,text,mime='application/json;charset=utf-8'){const blob=new Blob([text],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url)}
 function buildSummary(d){return ['ملخص طلب تجريبي من إدراك ERP','رقم الطلب: '+d.id,'نوع الطلب: '+d.requestLabel,'الاسم: '+d.name,'الهاتف: '+d.phone,'البريد: '+(d.email||'غير محدد'),'الشركة / النشاط: '+(d.company||'غير محدد'),'المنتج: '+d.product,'المدينة: '+(d.city||'غير محددة'),'عدد المستخدمين: '+(d.users||'غير محدد'),'عدد الفروع: '+(d.branches||'غير محدد'),'المميزات: '+(d.features.join('، ')||'لم تحدد'),'عنوان الميزة المقترحة: '+(d.featureTitle||'لا يوجد'),'تفاصيل الميزة: '+(d.featureDetails||'لا يوجد'),'الأهمية: '+(d.priority||'غير محددة'),'ملاحظات: '+(d.notes||'لا يوجد'),'تاريخ التسجيل: '+d.createdAt,'','تنبيه: هذه البيانات محفوظة محليًا على هذا المتصفح أو داخل جلسة المعاينة عند منع التخزين، ولم تُرسل إلى CRM أو أي جهة خارجية.'].join('\n')}
-document.getElementById('leadForm').addEventListener('submit',e=>{
- e.preventDefault();const p=products.find(x=>x.key===select.value);if(!p)return;
+document.getElementById('leadForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget;
+ if(!form.reportValidity())return;
+ const p=products.find(x=>x.key===select.value);if(!p)return;
  const picked=[...document.querySelectorAll('#featureChoices input:checked')].map(x=>x.value);
- const data={id:'EDK-'+Date.now().toString(36).toUpperCase(),requestMode:currentMode,requestLabel:currentMode==='quote'?document.getElementById('requestType').value:'اقتراح تطوير ميزة',name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),company:document.getElementById('company').value.trim(),productKey:p.key,product:p.name,city:document.getElementById('city').value.trim(),users:document.getElementById('users').value,branches:document.getElementById('branches').value,activity:document.getElementById('activity').value.trim(),features:currentMode==='quote'?picked:[],featureTitle:currentMode==='feature'?document.getElementById('featureTitle').value.trim():'',featureDetails:currentMode==='feature'?document.getElementById('featureDetails').value.trim():'',priority:currentMode==='feature'?document.getElementById('featurePriority').value:'',notes:currentMode==='quote'?document.getElementById('quoteNotes').value.trim():'',createdAt:new Date().toISOString()};
- const all=getRequests();all.push(data);saveRequests(all);const summary=buildSummary(data);const out=document.getElementById('formResult');out.replaceChildren();out.style.display='block';const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.style.font='inherit';pre.textContent=summary;out.append(pre);const copy=document.createElement('button');copy.className='smallbtn';copy.textContent='نسخ الملخص';copy.onclick=async()=>{try{await navigator.clipboard.writeText(summary);copy.textContent='تم النسخ'}catch{copy.textContent='تعذر النسخ من المتصفح'}};const download=document.createElement('button');download.className='smallbtn';download.textContent='تنزيل ملخص الطلب';download.onclick=()=>downloadText(data.id+'.txt',summary,'text/plain;charset=utf-8');out.append(copy,document.createTextNode(' '),download);
+ const requestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('edk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ const data={id:'EDK-'+Date.now().toString(36).toUpperCase(),requestId,requestMode:currentMode,requestLabel:currentMode==='quote'?document.getElementById('requestType').value:'اقتراح تطوير ميزة',name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),company:document.getElementById('company').value.trim(),productKey:p.key,product:p.name,city:document.getElementById('city').value.trim(),users:document.getElementById('users').value,branches:document.getElementById('branches').value,activity:document.getElementById('activity').value.trim(),features:currentMode==='quote'?picked:[],featureTitle:currentMode==='feature'?document.getElementById('featureTitle').value.trim():'',featureDetails:currentMode==='feature'?document.getElementById('featureDetails').value.trim():'',priority:currentMode==='feature'?document.getElementById('featurePriority').value:'',notes:currentMode==='quote'?document.getElementById('quoteNotes').value.trim():'',consent:document.getElementById('consent').checked,createdAt:new Date().toISOString()};
+ const button=document.getElementById('submitRequest');
+ const out=document.getElementById('formResult');
+ button.disabled=true;
+ try{
+  let summary=buildSummary(data);
+  if(LEADS_CONFIG.endpoint && LEADS_CONFIG.siteKey){
+   if(document.getElementById('website').value.trim()) return;
+   if(!edrakTurnstileToken) throw new Error('أكمل خطوة التحقق قبل إرسال الطلب.');
+   const payload={...data,turnstileToken:edrakTurnstileToken,website:document.getElementById('website').value};
+   const response=await fetch(LEADS_CONFIG.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),mode:'cors',credentials:'omit'});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||!result.success) {
+    const messages={captcha_failed:'تعذر التحقق. أعد المحاولة.',captcha_required:'أكمل خطوة التحقق.',origin_not_allowed:'عنوان الموقع غير مسموح به في إعدادات الاستقبال.',endpoint_disabled:'استقبال الطلبات غير مفعل حاليًا.',captcha_service_unavailable:'خدمة التحقق غير متاحة مؤقتًا.',crm_create_failed:'تعذر تسجيل الطلب في CRM. يرجى المحاولة لاحقًا.'};
+    throw new Error(messages[result.error]||'تعذر إرسال الطلب الآن. حاول مرة أخرى لاحقًا.');
+   }
+   summary+='\n\nتم استلام طلبك في فريق إدراك ERP.\nرقم المتابعة: '+(result.reference||data.requestId);
+   if(window.turnstile&&edrakTurnstileWidgetId!==null)window.turnstile.reset(edrakTurnstileWidgetId);
+   edrakTurnstileToken='';
+   updateRequestCount();
+  }else{
+   const all=getRequests();all.push(data);saveRequests(all);
+   summary+='\n\nهذه نسخة معاينة محلية: لم يتم إرسال الطلب إلى Odoo CRM.';
+  }
+  out.replaceChildren();out.style.display='block';
+  const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.style.font='inherit';pre.textContent=summary;out.append(pre);
+  const copy=document.createElement('button');copy.className='smallbtn';copy.textContent='نسخ الملخص';copy.onclick=async()=>{try{await navigator.clipboard.writeText(summary);copy.textContent='تم النسخ'}catch{copy.textContent='تعذر النسخ من المتصفح'}};
+  const download=document.createElement('button');download.className='smallbtn';download.textContent='تنزيل ملخص الطلب';download.onclick=()=>downloadText(data.id+'.txt',summary,'text/plain;charset=utf-8');
+  out.append(copy,document.createTextNode(' '),download);
+ }catch(error){
+  out.replaceChildren();out.style.display='block';
+  const msg=document.createElement('p');msg.textContent=error.message||'تعذر إرسال الطلب.';out.append(msg);
+ }finally{
+  button.disabled=false;
+  if(!LEADS_CONFIG.endpoint||!LEADS_CONFIG.siteKey)button.textContent=currentMode==='quote'?'حفظ طلب العرض التجريبي':'حفظ اقتراح الميزة التجريبي';
+  else button.textContent='إرسال الطلب إلى فريق إدراك';
+ }
 });
 document.getElementById('exportRequests').onclick=()=>{const rows=getRequests();if(!rows.length){alert('لا توجد طلبات تجريبية للتصدير.');return}downloadText('EDRAK_ERP_Test_Requests.json',JSON.stringify(rows,null,2))};
 document.getElementById('clearRequests').onclick=()=>{if(!confirm('هل تريد مسح كل الطلبات التجريبية المحفوظة في هذا المتصفح؟'))return;volatileRequests=[];try{localStorage.removeItem(STORAGE_KEY)}catch{}updateRequestCount();const out=document.getElementById('formResult');out.style.display='none';out.replaceChildren()};
-updateRequestCount();setMode('quote');
+updateRequestCount();setMode('quote');configureRemoteIntake();
 </script>
 </body></html>
