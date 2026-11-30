@@ -40,3 +40,7 @@
 
 ## حماية الموقع المنشور
 هذا الفرع لا يغيّر `main` ولا إعدادات GitHub Pages. لا يتم الدمج أو النشر قبل مراجعة صاحب الموقع واعتماده.
+
+
+## TEST intake package
+A separate Odoo 18 TEST addon package is delivered outside this website repository as `EDRAK_ERP_CRM_Integration_TEST.zip`. It includes the module source, PowerShell install/test scripts, and a copy of this V2 preview. The endpoint is disabled by default; install and validate on the local TEST database before configuring the browser endpoint. Do not merge this draft PR or enable LIVE intake yet.
