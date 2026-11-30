@@ -114,6 +114,8 @@ dialog{border:0;border-radius:20px;padding:0;width:min(700px,calc(100% - 24px));
 const LEADS_CONFIG = { endpoint: '', siteKey: '' };
 let edrakTurnstileToken = '';
 let edrakTurnstileWidgetId = null;
+function makeEdrakRequestId(){if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16)})}
+let pendingEdrakRequestId=makeEdrakRequestId();
 function configureRemoteIntake(){
  const panel=document.getElementById('turnstilePanel');
  if(!LEADS_CONFIG.endpoint || !LEADS_CONFIG.siteKey) return;
@@ -206,7 +208,7 @@ document.getElementById('leadForm').addEventListener('submit',async e=>{
  if(!form.reportValidity())return;
  const p=products.find(x=>x.key===select.value);if(!p)return;
  const picked=[...document.querySelectorAll('#featureChoices input:checked')].map(x=>x.value);
- const requestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('edk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ const requestId=pendingEdrakRequestId;
  const data={id:'EDK-'+Date.now().toString(36).toUpperCase(),requestId,requestMode:currentMode,requestLabel:currentMode==='quote'?document.getElementById('requestType').value:'اقتراح تطوير ميزة',name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),company:document.getElementById('company').value.trim(),productKey:p.key,product:p.name,city:document.getElementById('city').value.trim(),users:document.getElementById('users').value,branches:document.getElementById('branches').value,activity:document.getElementById('activity').value.trim(),features:currentMode==='quote'?picked:[],featureTitle:currentMode==='feature'?document.getElementById('featureTitle').value.trim():'',featureDetails:currentMode==='feature'?document.getElementById('featureDetails').value.trim():'',priority:currentMode==='feature'?document.getElementById('featurePriority').value:'',notes:currentMode==='quote'?document.getElementById('quoteNotes').value.trim():'',consent:document.getElementById('consent').checked,createdAt:new Date().toISOString()};
  const button=document.getElementById('submitRequest');
  const out=document.getElementById('formResult');
@@ -226,6 +228,7 @@ document.getElementById('leadForm').addEventListener('submit',async e=>{
    summary+='\n\nتم استلام طلبك في فريق إدراك ERP.\nرقم المتابعة: '+(result.reference||data.requestId);
    if(window.turnstile&&edrakTurnstileWidgetId!==null)window.turnstile.reset(edrakTurnstileWidgetId);
    edrakTurnstileToken='';
+   pendingEdrakRequestId=makeEdrakRequestId();
    updateRequestCount();
   }else{
    const all=getRequests();all.push(data);saveRequests(all);
@@ -237,6 +240,8 @@ document.getElementById('leadForm').addEventListener('submit',async e=>{
   const download=document.createElement('button');download.className='smallbtn';download.textContent='تنزيل ملخص الطلب';download.onclick=()=>downloadText(data.id+'.txt',summary,'text/plain;charset=utf-8');
   out.append(copy,document.createTextNode(' '),download);
  }catch(error){
+  if(window.turnstile&&edrakTurnstileWidgetId!==null)window.turnstile.reset(edrakTurnstileWidgetId);
+  edrakTurnstileToken='';
   out.replaceChildren();out.style.display='block';
   const msg=document.createElement('p');msg.textContent=error.message||'تعذر إرسال الطلب.';out.append(msg);
  }finally{
