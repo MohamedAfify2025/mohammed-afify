@@ -42,13 +42,168 @@ dialog{border:0;border-radius:20px;padding:0;width:min(700px,calc(100% - 24px));
 .field small{font-size:10px;color:var(--muted)}
 @media(max-width:560px){.product-gallery{grid-template-columns:1fr}.request-switch button{flex:1}}
 
-\n.hero-art{min-height:300px;display:flex;align-items:center;justify-content:center;overflow:visible}.hero-art img{display:block;width:100%;max-width:520px;height:auto;max-height:530px;object-fit:contain;filter:drop-shadow(0 22px 38px rgba(0,0,0,.35));border-radius:16px}\n@media(max-width:850px){.hero-art{min-height:0;margin-top:10px}.hero-art img{max-width:480px}}\n</style>
+\n.hero-art{min-height:300px;display:flex;align-items:center;justify-content:center;overflow:visible}.hero-art img{display:block;width:100%;max-width:520px;height:auto;max-height:530px;object-fit:contain;filter:drop-shadow(0 22px 38px rgba(0,0,0,.35));border-radius:16px}\n@media(max-width:850px){.hero-art{min-height:0;margin-top:10px}.hero-art img{max-width:480px}}\n
+/* Premium responsive EDRAK ERP hero */
+.hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:clamp(58px,7vw,96px) 0 clamp(54px,6vw,78px);
+  background:
+    radial-gradient(ellipse at 13% 48%,rgba(0,226,207,.19),transparent 34%),
+    radial-gradient(ellipse at 86% 8%,rgba(39,128,174,.2),transparent 31%),
+    linear-gradient(122deg,#06182b 0%,#0b2945 54%,#0b5359 100%);
+}
+.hero::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:auto -8% -52% -8%;
+  height:70%;
+  border-radius:50%;
+  border:1px solid rgba(36,225,213,.14);
+  box-shadow:0 -24px 90px rgba(0,225,206,.08);
+  pointer-events:none;
+}
+.hero-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);
+  gap:clamp(32px,5.5vw,74px);
+  align-items:center;
+  min-height:480px;
+}
+.hero .eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  color:#31e4d0;
+  font-weight:800;
+  letter-spacing:.09em;
+  font-size:clamp(12px,.95vw,15px);
+}
+.hero h1{
+  max-width:720px;
+  margin:18px 0 22px;
+  font-size:clamp(40px,4.55vw,68px);
+  line-height:1.2;
+  font-weight:850;
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+.hero h1 span{
+  color:#20dfc9;
+  text-shadow:0 0 32px rgba(17,226,206,.15);
+}
+.hero p{
+  max-width:660px;
+  color:#d9e8f0;
+  font-size:clamp(16px,1.28vw,20px);
+  line-height:1.95;
+}
+.hero-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  margin-top:28px;
+}
+.hero-actions .btn{
+  min-height:56px;
+  padding:0 25px;
+  border-radius:15px;
+  box-shadow:0 12px 28px rgba(0,0,0,.17);
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.hero-actions .btn:hover{
+  transform:translateY(-3px);
+  box-shadow:0 17px 34px rgba(0,0,0,.23);
+}
+.hero-actions .btn.secondary{
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(188,239,241,.58);
+  color:#f7fbff;
+  backdrop-filter:blur(8px);
+}
+.hero-highlights{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px 22px;
+  margin-top:30px;
+  color:#e1f4f2;
+  font-size:clamp(12px,.95vw,14px);
+  font-weight:700;
+}
+.hero-highlights span{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.hero-highlights span::before{
+  content:"✓";
+  display:inline-grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  color:#062b32;
+  background:#21dfcb;
+  font-size:12px;
+  font-weight:900;
+}
+.hero-art{
+  min-height:0;
+  position:relative;
+  isolation:isolate;
+  padding:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hero-art::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:6% 3%;
+  border-radius:36px;
+  background:radial-gradient(ellipse,rgba(0,231,216,.27),rgba(0,133,150,.09) 48%,transparent 72%);
+  filter:blur(28px);
+}
+.hero-art img{
+  display:block;
+  width:min(100%,570px);
+  max-width:570px;
+  height:auto;
+  max-height:570px;
+  object-fit:contain;
+  border-radius:24px;
+  border:1px solid rgba(98,241,225,.32);
+  box-shadow:0 28px 72px rgba(0,0,0,.38),0 0 38px rgba(0,223,210,.12);
+}
+@media(max-width:900px){
+  .hero{padding:48px 0 44px}
+  .hero-grid{grid-template-columns:1fr;gap:28px;min-height:0}
+  .hero-grid>div:first-child{max-width:760px}
+  .hero-art img{max-width:520px}
+  .hero-highlights{margin-top:24px}
+}
+@media(max-width:560px){
+  .hero{padding:38px 0 34px}
+  .hero h1{font-size:clamp(34px,9vw,46px);line-height:1.25}
+  .hero p{font-size:15px}
+  .hero-actions{display:grid;grid-template-columns:1fr;gap:10px}
+  .hero-actions .btn{width:100%;min-height:52px}
+  .hero-highlights{display:grid;grid-template-columns:1fr;gap:10px}
+  .hero-art{padding:0}
+  .hero-art img{border-radius:18px}
+}
+
+</style>
 </head>
 <body>
 <div class="top"><div class="wrap"><span>محفظة المنتجات والحلول · EDRAK ERP</span><span>EDRAK ERP · PRODUCT PORTFOLIO</span></div></div>
 <header><div class="wrap nav"><a class="brand" href="index.html#home"><span class="brandmark">MA.</span><span><b>Mohammed Afify</b><small>حلول إدراك ERP</small></span></a><nav class="navlinks"><a href="index.html#home">الرئيسية</a><a href="odoo-solutions.html">حلول Odoo</a><a href="#products">المنتجات</a><a href="#videos">الفيديوهات</a><a href="#pricing">الاشتراك والتسعير</a><a href="#journey">رحلة العميل</a></nav><a class="navcta" href="#request">اطلب استشارة</a><a href="odoo-solutions.html" style="font-size:12px;font-weight:700;text-decoration:none;color:#087f73">صفحة حلول Odoo ↗</a></div></header>
 <main id="home">
-<section class="hero"><div class="wrap hero-grid"><div><span class="eyebrow">EDRAK · BUSINESS SOLUTIONS</span><h1>حلول متخصصة لإدارة أعمالك<br><span>في منصة واحدة</span></h1><p>استكشف حلول إدراك حسب طبيعة نشاطك، تعرّف على الوظائف والمميزات، شاهد الفيديوهات المتاحة، ثم شاركنا احتياجاتك للحصول على عرض مناسب.</p><div class="hero-actions"><a class="btn" href="#products">استكشف المنتجات ↓</a><a class="btn secondary" href="#request">ناقش احتياجك</a></div><div style="margin-top:20px;color:#b9cbd9;font-size:12px">نبدأ بتحليل احتياجك، ثم نحدد الوظائف ونطاق التنفيذ والتدريب.</div></div><div class="hero-art"><img src="assets/images/edrak-erp-hero-art.webp" alt="صورة توضيحية لمنظومة إدراك ERP ولوحة إدارة الأعمال" loading="eager" fetchpriority="high" decoding="async"></div></div></section>
+<section class="hero"><div class="wrap hero-grid"><div><span class="eyebrow">EDRAK · BUSINESS SOLUTIONS</span><h1>حلول متخصصة لإدارة أعمالك<br><span>في منصة واحدة</span></h1><p>استكشف حلول إدراك حسب طبيعة نشاطك، تعرّف على الوظائف والمميزات، شاهد الفيديوهات المتاحة، ثم شاركنا احتياجاتك للحصول على عرض مناسب.</p><div class="hero-actions"><a class="btn" href="#products">استكشف المنتجات ↓</a><a class="btn secondary" href="#request">ناقش احتياجك</a></div><div class="hero-highlights" aria-label="مميزات إدراك ERP"><span>إدارة متكاملة للعمليات</span><span>تقارير ومؤشرات واضحة</span><span>تدريب ودعم عند التنفيذ</span></div></div><div class="hero-art"><img src="assets/images/edrak-erp-hero-art.webp" alt="صورة توضيحية لمنظومة إدراك ERP ولوحة إدارة الأعمال" loading="eager" fetchpriority="high" decoding="async"></div></div></section>
 <section class="section wrap" id="products"><div class="section-head"><span class="kicker">PRODUCT PORTFOLIO</span><h2>اختر الحل المناسب لنشاطك</h2><p>تسعة منتجات في ترتيب المحفظة المعتمد. افتح تفاصيل أي منتج لاستكشاف نطاقه وإرسال طلبك.</p></div><div class="filters" id="filters"><button class="filter active" data-filter="all">كل المنتجات (9)</button><button class="filter" data-filter="education">تعليم</button><button class="filter" data-filter="health">صحة</button><button class="filter" data-filter="business">أعمال وإدارة</button></div><div class="grid" id="productGrid"></div><div class="note">تنبيه توثيقي: تفاصيل المنتجات تُعرض وفق المعلومات المتاحة. الوظائف النهائية وأي تخصيصات إضافية يتم اعتمادها بعد الاجتماع وتحليل الاحتياج، ولا تعني هذه النسخة أن كل الوظائف أو بيئات Demo منشورة بالفعل.</div></section>
 <section class="section wrap" id="videos"><div class="section-head"><span class="kicker">VIDEO SHOWCASE</span><h2>شاهد الحلول أثناء الاستخدام</h2><p>تم الاحتفاظ برابطي فيديو الحضانة والسنتر الموجودين بالفعل في صفحة حلول Odoo الحالية.</p></div><div class="video-panel"><div class="video-grid"><article><h3>إدارة الحضانات — إدراك</h3><p>الفيديو الموجود في الصفحة الحالية</p><div class="video-frame"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/3RYYtbRna7o" title="فيديو إدارة الحضانات" allowfullscreen></iframe></div><a href="https://youtu.be/3RYYtbRna7o" target="_blank" rel="noopener">فتح الفيديو على YouTube ↗</a></article><article><h3>إدارة السناتر التعليمية</h3><p>الفيديو الموجود في الصفحة الحالية</p><div class="video-frame"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/jjnN_baSALM?start=15" title="فيديو إدارة السناتر" allowfullscreen></iframe></div><a href="https://www.youtube.com/watch?v=jjnN_baSALM&t=15s" target="_blank" rel="noopener">فتح الفيديو على YouTube ↗</a></article></div></div><p class="muted">لم أضع فيديوهات افتراضية لباقي المنتجات؛ يمكن إضافتها عند تسجيلها واعتماد روابطها.</p></section>
 <section class="section wrap" id="pricing"><div class="pricing"><div><span class="eyebrow">FLEXIBLE COMMERCIAL MODEL</span><h2>سعر يناسب احتياج نشاطك</h2><p>لا نعرض سعرًا ثابتًا قبل فهم طبيعة النشاط. يتم تحديد السعر بعد الاجتماع الأول، بناءً على المميزات المطلوبة ونطاق العمل.</p></div><div class="price-steps"><div class="price-step"><b>01 · تحديد الاحتياج</b>اختيار المنتج والوظائف المطلوبة</div><div class="price-step"><b>02 · اجتماع أول</b>فهم النشاط والمستخدمين والفروع</div><div class="price-step"><b>03 · دفعة مقدمة</b>تُحدد في عرض السعر والتعاقد</div><div class="price-step"><b>04 · تقسيط اختياري</b>دفعات شهرية للمبلغ المتبقي وفق الاتفاق</div></div></div></section>
