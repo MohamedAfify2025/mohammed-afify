@@ -73,6 +73,7 @@
       .m-access-message{margin:24px 0;padding:0;border:0;background:transparent;color:inherit;line-height:1.9}
       #googleSitesLibrary .m-guest-showcase{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:26px;overflow:hidden;margin:24px 0 8px;padding:clamp(24px,3.4vw,42px);border:1px solid rgba(91,133,174,.2);border-radius:24px;background:linear-gradient(118deg,#f8fbff 0%,#eef7fb 52%,#e9f7f3 100%);box-shadow:0 18px 46px rgba(22,48,78,.08);font-family:inherit}
       #googleSitesLibrary .m-guest-showcase:before{content:"";position:absolute;z-index:-1;width:300px;height:300px;inset-inline-end:-115px;top:-175px;border:1px solid rgba(8,143,128,.15);border-radius:50%;box-shadow:0 0 0 28px rgba(8,143,128,.035),0 0 0 58px rgba(8,143,128,.025)}
+      #googleSitesLibrary .m-guest-artwork{display:block;width:100%;height:auto;grid-column:1/-1;border-radius:18px;box-shadow:0 12px 28px rgba(22,48,78,.12);border:1px solid rgba(255,255,255,.8)}
       #googleSitesLibrary .m-guest-copy{min-width:0}
       #googleSitesLibrary .m-guest-kicker{display:inline-flex;align-items:center;gap:8px;margin-bottom:9px;color:#078879;font-size:12px;font-weight:900;letter-spacing:.02em}
       #googleSitesLibrary .m-guest-kicker:before{content:"";width:8px;height:8px;border-radius:50%;background:#19c5a6;box-shadow:0 0 0 5px rgba(25,197,166,.12)}
@@ -150,6 +151,7 @@
       const guestMessage = message || 'تصفّح المسارات التعليمية ومناهج الدورات وتعرّف على المحتوى قبل التسجيل. يمكنك مشاهدة تفاصيل كل دورة، ثم إنشاء حساب وطلب الاشتراك عندما تكون مستعدًا للبدء.';
       note.innerHTML = `
         <div class="m-guest-showcase" dir="rtl">
+          <img class="m-guest-artwork" src="/mohammed-afify/assets/images/guest-course-showcase.png" alt="استعرض مكتبة الدورات التعليمية قبل التسجيل" loading="lazy">
           <div class="m-guest-copy">
             <span class="m-guest-kicker">منصة محمد عفيفي التعليمية</span>
             <h2>اكتشف مسارك التعليمي قبل التسجيل</h2>
