@@ -1,0 +1,40 @@
+﻿/* Approved homepage cover — loaded after all existing site stylesheets. */
+#home.hero {
+  display: block !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 16 / 9 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background-color: #06182e !important;
+  background-image: url("../images/homepage-hero-approved.webp") !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+
+/* The approved image already contains the complete cover design and text. */
+#home.hero > .container,
+#home.hero .hero-grid,
+#home.hero .hero-bottom {
+  display: none !important;
+}
+
+/* Remove the old animated overlays so they cannot tint or cover the new image. */
+#home.hero::before,
+#home.hero::after {
+  content: none !important;
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  #home.hero {
+    aspect-ratio: 16 / 9 !important;
+    min-height: 0 !important;
+    background-position: center center !important;
+  }
+}
