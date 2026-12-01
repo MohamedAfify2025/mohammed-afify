@@ -70,7 +70,24 @@
       .m-access-denied{max-width:760px;margin:70px auto;padding:42px 26px;text-align:center;background:#fff;border:1px solid #e5eaf3;border-radius:24px;box-shadow:0 18px 55px rgba(14,28,58,.08);font-family:inherit;color:#11203d}
       .m-access-denied h1{font-size:clamp(24px,4vw,34px);margin:12px 0}.m-access-denied p{line-height:2;color:#66738a}
       .m-access-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}.m-access-action{display:inline-block;padding:12px 18px;border-radius:12px;background:#101b35;color:#fff;text-decoration:none;font-weight:700}.m-access-action.secondary{background:#edf0f9;color:#172647}
-      .m-access-message{margin:20px 0;padding:18px;border-radius:14px;background:#fff4df;color:#7b4a00;line-height:1.9}
+      .m-access-message{margin:24px 0;padding:0;border:0;background:transparent;color:inherit;line-height:1.9}
+      #googleSitesLibrary .m-guest-showcase{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:26px;overflow:hidden;margin:24px 0 8px;padding:clamp(24px,3.4vw,42px);border:1px solid rgba(91,133,174,.2);border-radius:24px;background:linear-gradient(118deg,#f8fbff 0%,#eef7fb 52%,#e9f7f3 100%);box-shadow:0 18px 46px rgba(22,48,78,.08);font-family:inherit}
+      #googleSitesLibrary .m-guest-showcase:before{content:"";position:absolute;z-index:-1;width:300px;height:300px;inset-inline-end:-115px;top:-175px;border:1px solid rgba(8,143,128,.15);border-radius:50%;box-shadow:0 0 0 28px rgba(8,143,128,.035),0 0 0 58px rgba(8,143,128,.025)}
+      #googleSitesLibrary .m-guest-copy{min-width:0}
+      #googleSitesLibrary .m-guest-kicker{display:inline-flex;align-items:center;gap:8px;margin-bottom:9px;color:#078879;font-size:12px;font-weight:900;letter-spacing:.02em}
+      #googleSitesLibrary .m-guest-kicker:before{content:"";width:8px;height:8px;border-radius:50%;background:#19c5a6;box-shadow:0 0 0 5px rgba(25,197,166,.12)}
+      #googleSitesLibrary .m-guest-showcase h2{margin:0 0 8px;color:#142743;font-size:clamp(23px,2.6vw,32px);font-weight:900;line-height:1.5}
+      #googleSitesLibrary .m-guest-showcase p{max-width:760px;margin:0;color:#586b83;font-size:14px;font-weight:600;line-height:2}
+      #googleSitesLibrary .m-guest-points{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+      #googleSitesLibrary .m-guest-points span{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid rgba(62,108,139,.13);border-radius:999px;background:rgba(255,255,255,.72);color:#496078;font-size:11px;font-weight:800}
+      #googleSitesLibrary .m-guest-points span:before{content:"✓";color:#079783;font-weight:900}
+      #googleSitesLibrary .m-guest-actions{display:flex;flex-direction:column;gap:9px;min-width:190px}
+      #googleSitesLibrary .m-guest-actions .m-access-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:11px 17px;border:1px solid transparent;border-radius:12px;background:#10213d;color:#fff;text-align:center;font-size:13px;font-weight:800;box-shadow:0 8px 18px rgba(16,33,61,.13);transition:transform .2s ease,box-shadow .2s ease}
+      #googleSitesLibrary .m-guest-actions .m-access-action:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(16,33,61,.17)}
+      #googleSitesLibrary .m-guest-actions .m-access-action.secondary{border-color:rgba(35,68,101,.15);background:rgba(255,255,255,.8);color:#203955;box-shadow:none}
+      #googleSitesLibrary .m-guest-actions .m-access-action.secondary:hover{border-color:#55b9aa;color:#087f73}
+      @media(max-width:700px){#googleSitesLibrary .m-guest-showcase{grid-template-columns:1fr;gap:20px;padding:22px 18px;border-radius:19px}#googleSitesLibrary .m-guest-actions{display:grid;grid-template-columns:1fr 1fr;min-width:0}#googleSitesLibrary .m-guest-actions .m-access-action:first-child{grid-column:1/-1}#googleSitesLibrary .m-guest-showcase p{font-size:13px}}
+      @media(max-width:380px){#googleSitesLibrary .m-guest-actions{grid-template-columns:1fr}}
     `;
     document.head.appendChild(style);
   }
@@ -129,11 +146,28 @@
         note.className = 'm-access-message';
         section.appendChild(note);
       }
-      note.textContent = message || 'يمكنك استعراض مناهج الدورات ومحاورها قبل التسجيل. مشاهدة الدروس ومتابعة التقدم تتطلب حسابًا واشتراكًا معتمدًا.';
-      const actions = document.createElement('div');
-      actions.className = 'm-access-actions';
-      actions.innerHTML = '<a class="m-access-action" href="academy/index.html">استعراض مكتبة الدورات</a><a class="m-access-action secondary" href="membership/login.html">تسجيل الدخول</a><a class="m-access-action secondary" href="membership/register.html">طلب اشتراك</a>';
-      note.replaceChildren(document.createTextNode(note.textContent), actions);
+
+      const guestMessage = message || 'تصفّح المسارات التعليمية ومناهج الدورات وتعرّف على المحتوى قبل التسجيل. يمكنك مشاهدة تفاصيل كل دورة، ثم إنشاء حساب وطلب الاشتراك عندما تكون مستعدًا للبدء.';
+      note.innerHTML = `
+        <div class="m-guest-showcase" dir="rtl">
+          <div class="m-guest-copy">
+            <span class="m-guest-kicker">منصة محمد عفيفي التعليمية</span>
+            <h2>اكتشف مسارك التعليمي قبل التسجيل</h2>
+            <p class="m-guest-description"></p>
+            <div class="m-guest-points" aria-label="مميزات استعراض المكتبة">
+              <span>معاينة المناهج والمحاور</span>
+              <span>مجالات تعليمية متنوعة</span>
+              <span>تعرّف واضح على خطوات الاشتراك</span>
+            </div>
+          </div>
+          <div class="m-guest-actions">
+            <a class="m-access-action" href="academy/index.html">استكشف مكتبة الدورات <span aria-hidden="true">←</span></a>
+            <a class="m-access-action secondary" href="membership/register.html">إنشاء حساب</a>
+            <a class="m-access-action secondary" href="membership/login.html">تسجيل الدخول</a>
+          </div>
+        </div>`;
+      const description = note.querySelector('.m-guest-description');
+      if (description) description.textContent = guestMessage;
     }
   }
 
