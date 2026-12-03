@@ -28168,7 +28168,7 @@ var $async$aCg=A.C(function(a,b){if(a===1)return A.y(b,r)
 for(;;)switch(s){case 0:if($.Z==null)A.aF1()
 $.Z.toString
 s=2
-return A.r(A.amh("sb_publishable_VVwaESCrseTv1Q4RnZmA6Q_rdF4YJ-C","https://jniekfbelqticopcotxg.supabase.co"),$async$aCg)
+return A.r(A.amh("sb_publishable_lLJqfC6krPlgE9sLWQX98A_gPo0TiRj","https://ybsjnubrswqksvktgmay.supabase.co"),$async$aCg)
 case 2:if($.Z==null)A.aF1()
 q=$.Z
 q.toString
