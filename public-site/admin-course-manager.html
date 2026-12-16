@@ -128,12 +128,15 @@
             <div><label for="lessonSourcePath">مسار المصدر الأصلي (اختياري)</label><input id="lessonSourcePath" type="text" maxlength="300" placeholder="academy/accounting-lesson-01.html"></div>
             <div><label for="lessonBaseUrl">مجلد الملفات والصور المرتبطة (اختياري)</label><input id="lessonBaseUrl" type="url" value="https://mohamedafify2025.github.io/mohammed-afify/academy/"></div>
           </div>
-          <div class="grid-3">
-            <div><label for="lessonFile">ملف المحاضرة HTML</label><input id="lessonFile" type="file" accept=".html,text/html"></div>
+          <div class="grid">
+            <div><label for="lessonYoutubeUrl">رابط فيديو YouTube (اختياري)</label><input id="lessonYoutubeUrl" type="url" inputmode="url" placeholder="https://youtu.be/..." autocomplete="url"></div>
+            <div><label for="lessonFile">ملف المحاضرة HTML (اختياري)</label><input id="lessonFile" type="file" accept=".html,text/html"></div>
+          </div>
+          <div class="grid">
             <div><label for="lessonSort">ترتيب المحاضرة</label><input id="lessonSort" type="number" min="1" max="9999" value="1" required></div>
             <div><label class="check"><input id="lessonPublish" type="checkbox"> نشر للطلاب</label></div>
           </div>
-          <p class="muted">يُقرأ ملف HTML من جهازك ويُحفظ محتواه مباشرة داخل قاعدة بيانات المنصة الخاصة، دون رفعه إلى Supabase Storage أو مستودع GitHub العام. الحد الأقصى 10 ميجابايت. اترك الملف فارغًا عند تعديل بيانات محاضرة موجودة فقط.</p>
+          <p class="muted">يمكنك إضافة رابط YouTube وحده، أو إرفاق ملف HTML للمحتوى التفاعلي، أو استخدام الاثنين معًا. لا يتم رفع الفيديو إلى المنصة؛ يُعرض من YouTube داخل صفحة الطالب. عند تعديل محاضرة، اترك الحقول التي لا تريد تغييرها كما هي.</p>
           <div class="form-actions"><button id="saveLessonButton" class="primary" type="submit">حفظ المحاضرة</button><button id="resetLessonButton" class="secondary" type="button">تفريغ النموذج</button></div>
         </form>
       </section>
