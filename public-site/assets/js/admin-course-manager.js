@@ -618,6 +618,8 @@
       }
     }
     if (!editId && !file && !youtubeUrl) return message("أضف رابط YouTube أو اختر ملف HTML للمحاضرة.", true);
+    const editingLesson = editId ? lessons.find((item) => item.id === editId) : null;
+    if (editId && !file && !youtubeUrl && editingLesson?.content_type === "video/youtube") return message("لا يمكن حذف رابط الفيديو دون إضافة ملف HTML بديل للمحاضرة.", true);
 
     setBusy(button, true, "جارٍ حفظ المحاضرة في قاعدة البيانات...");
     try {
