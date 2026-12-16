@@ -24,21 +24,42 @@
     el.hidden = !text;
   }
 
+  function youtubeVideoId(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      const parsed = new URL(raw);
+      const host = parsed.hostname.toLowerCase();
+      if (!["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(host)) return null;
+      const id = host.includes("youtu.be") ? parsed.pathname.split("/").filter(Boolean)[0] : (parsed.searchParams.get("v") || parsed.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || "");
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+    } catch (_) { return null; }
+  }
+
   async function openLesson(lesson, button) {
     if (button) button.disabled = true;
-    show("جارٍ تحميل المحاضرة وتجهيز عرض HTML بالعربية...");
+    show("جارٍ تجهيز المحاضرة والفيديو...");
     try {
-      // Storage RLS validates the signed-in user before returning the private object.
-      const { data, error } = await client.storage
-        .from(lesson.storage_bucket)
-        .download(lesson.storage_path);
-      if (error || !data) throw error || new Error("تعذر تحميل ملف المحاضرة.");
-
-      // Force the browser MIME type and UTF-8 encoding instead of trusting a generic Storage Blob type.
-      const source = await data.text();
-      if (!/<html[\s>]/i.test(source) || !/<head[\s>]/i.test(source)) {
+      const videoId = youtubeVideoId(lesson.youtube_url);
+      if (lesson.youtube_url && !videoId) throw new Error("رابط فيديو YouTube المسجل غير صالح.");
+      const videoWrap = $("lessonVideoWrap");
+      const videoFrame = $("lessonVideoFrame");
+      videoWrap.hidden = !videoId;
+      videoFrame.src = videoId ? "https://www.youtube-nocookie.com/embed/" + videoId + "?rel=0" : "about:blank";
+      let source = "";
+      if (lesson.content_type !== "video/youtube") {
+        // Storage RLS validates the signed-in user before returning the private HTML object.
+        const { data, error } = await client.storage.from(lesson.storage_bucket).download(lesson.storage_path);
+        if (error || !data) {
+          if (!videoId) throw error || new Error("تعذر تحميل ملف المحاضرة.");
+        } else {
+          source = await data.text();
+        }
+      }
+      if (source && (!/<html[\s>]/i.test(source) || !/<head[\s>]/i.test(source))) {
         throw new Error("محتوى الملف لا يبدو صفحة HTML صالحة.");
       }
+      if (!source && !videoId) throw new Error("لا يوجد محتوى HTML أو فيديو مرتبط بهذه المحاضرة.");
 
       // Keep the iframe sandboxed with an opaque origin. Bridge only the lesson's progress key.
       const progressKey = "ma_lecture1_visited";
@@ -94,20 +115,22 @@
         }
         frameHead = '<base href="' + parsedBase.href.replace(/["<>]/g, "") + '" target="_self">' + frameHead;
       }
-      const injected = source.replace(/<head\b[^>]*>/i, (head) => head + frameHead);
-      if (injected === source) throw new Error("تعذر تهيئة صفحة المحاضرة.");
-
-      const blob = new Blob([injected], { type: "text/html;charset=utf-8" });
-      const nextUrl = URL.createObjectURL(blob);
       const frame = $("lessonFrame");
       frame.src = "about:blank";
+      frame.hidden = !source;
       if (activeLessonUrl) URL.revokeObjectURL(activeLessonUrl);
-      activeLessonUrl = nextUrl;
+      activeLessonUrl = "";
+      if (source) {
+        const injected = source.replace(/<head\b[^>]*>/i, (head) => head + frameHead);
+        if (injected === source) throw new Error("تعذر تهيئة صفحة المحاضرة.");
+        const blob = new Blob([injected], { type: "text/html;charset=utf-8" });
+        activeLessonUrl = URL.createObjectURL(blob);
+      }
 
       currentLesson = lesson;
       $("lessonTitle").textContent = lesson.title || "المحاضرة";
       $("lessonViewer").hidden = false;
-      frame.src = nextUrl;
+      frame.src = activeLessonUrl || "about:blank";
       refreshCompleteButton(lesson);
       if (canTrackCourse(lesson.course_slug)) {
         saveLessonProgress(lesson, false).catch(() => {
@@ -115,7 +138,7 @@
         });
       }
       $("lessonViewer").scrollIntoView({ behavior: "smooth", block: "start" });
-      show("تم فتح المحاضرة بصيغة HTML UTF-8 داخل إطار معزول.");
+      show(videoId && source ? "تم فتح فيديو YouTube ومحتوى المحاضرة داخل المنصة." : (videoId ? "تم فتح فيديو المحاضرة من YouTube." : "تم فتح المحاضرة بصيغة HTML داخل إطار معزول."));
     } catch (error) {
       console.error("Lesson opening failed:", error);
       const detail = String(error?.message || "").trim();
@@ -189,6 +212,9 @@
   function closeLesson() {
     $("lessonViewer").hidden = true;
     $("lessonFrame").src = "about:blank";
+    $("lessonFrame").hidden = false;
+    $("lessonVideoFrame").src = "about:blank";
+    $("lessonVideoWrap").hidden = true;
     if (activeLessonUrl) URL.revokeObjectURL(activeLessonUrl);
     activeLessonUrl = "";
     currentLesson = null;
@@ -657,7 +683,7 @@
 
     let lessonQuery = client
       .from("course_lessons")
-      .select("course_slug,lesson_slug,title,description,storage_bucket,storage_path,sort_order,is_published,unit_id,lesson_type,source_base_url")
+      .select("course_slug,lesson_slug,title,description,storage_bucket,storage_path,content_type,youtube_url,sort_order,is_published,unit_id,lesson_type,source_base_url")
       .in("course_slug", allowedCourses.map(course => course.course_slug))
       .order("sort_order", { ascending: true });
     if (!isAdmin) lessonQuery = lessonQuery.eq("is_published", true);
