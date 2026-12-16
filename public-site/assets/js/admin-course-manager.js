@@ -65,6 +65,17 @@
     host.hidden = !text;
   }
 
+  function youtubeVideoId(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      const parsed = new URL(raw);
+      if (!["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(parsed.hostname.toLowerCase())) return null;
+      let id = parsed.hostname.toLowerCase().includes("youtu.be") ? parsed.pathname.split("/").filter(Boolean)[0] : (parsed.searchParams.get("v") || parsed.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || "");
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+    } catch (_) { return null; }
+  }
+
   function validSlug(value, max = 100) {
     return typeof value === "string" &&
       value.length > 0 && value.length <= max &&
@@ -342,7 +353,7 @@
   async function loadLessons() {
     const { data, error } = await client
       .from("course_lessons")
-      .select("id,course_slug,lesson_slug,title,description,storage_bucket,storage_path,sort_order,is_published,created_at,unit_id,lesson_type,source_path,source_base_url")
+      .select("id,course_slug,lesson_slug,title,description,storage_bucket,storage_path,sort_order,is_published,created_at,unit_id,lesson_type,source_path,source_base_url,youtube_url,content_type")
       .eq("course_slug", selectedSlug)
       .order("sort_order", { ascending: true });
     if (error) throw error;
@@ -417,6 +428,7 @@
     $("lessonSourcePath").value = item.source_path || "";
     $("lessonBaseUrl").value = item.source_base_url || "";
     $("lessonFile").value = "";
+    $("lessonYoutubeUrl").value = item.youtube_url || "";
     $("saveLessonButton").textContent = "حفظ تعديل المحاضرة";
     $("lessonForm").dataset.editId = item.id;
     $("lessonForm").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -424,6 +436,7 @@
 
   function resetLessonForm() {
     $("lessonForm").reset();
+    $("lessonYoutubeUrl").value = "";
     $("lessonSlug").readOnly = false;
     $("lessonCourse").disabled = false;
     $("lessonSort").value = "1";
@@ -578,6 +591,8 @@
     const sourcePath = $("lessonSourcePath").value.trim();
     const sourceBaseUrl = $("lessonBaseUrl").value.trim();
     const file = $("lessonFile").files?.[0] || null;
+    const youtubeUrl = $("lessonYoutubeUrl").value.trim();
+    const youtubeId = youtubeVideoId(youtubeUrl);
     const editId = $("lessonForm").dataset.editId || "";
     const button = $("saveLessonButton");
 
@@ -588,6 +603,7 @@
     if (!validSlug(lessonSlug)) return message("رمز المحاضرة يجب أن يتكون من أحرف إنجليزية صغيرة وأرقام وشرطات فقط.", true);
     if (title.length < 2) return message("اكتب عنوانًا واضحًا للمحاضرة.", true);
     if (!Number.isInteger(sortOrder) || sortOrder < 1 || sortOrder > 9999) return message("ترتيب المحاضرة يجب أن يكون رقمًا من 1 إلى 9999.", true);
+    if (youtubeUrl && !youtubeId) return message("رابط YouTube غير صالح. استخدم رابط فيديو مباشر مثل youtu.be أو youtube.com/watch?v=...", true);
     if (file && (!file.name.toLowerCase().endsWith(".html") || file.size > 10 * 1024 * 1024)) {
       return message("اختر ملف HTML صالحًا لا يتجاوز حجمه 10 ميجابايت.", true);
     }
@@ -601,7 +617,7 @@
         return message("رابط مجلد موارد المحاضرة غير صالح.", true);
       }
     }
-    if (!editId && !file) return message("اختر ملف HTML للمحاضرة الجديدة.", true);
+    if (!editId && !file && !youtubeUrl) return message("أضف رابط YouTube أو اختر ملف HTML للمحاضرة.", true);
 
     setBusy(button, true, "جارٍ حفظ المحاضرة في قاعدة البيانات...");
     try {
@@ -623,7 +639,8 @@
         description,
         storage_bucket: storageBucket,
         storage_path: storagePath,
-        content_type: "text/html",
+        content_type: file ? "text/html" : (youtubeUrl ? "video/youtube" : (existingLesson?.content_type || "text/html")),
+        youtube_url: youtubeUrl || null,
         file_size_bytes: file?.size || undefined,
         is_published: isPublished,
         sort_order: sortOrder,
