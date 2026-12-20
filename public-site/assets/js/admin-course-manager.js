@@ -76,6 +76,27 @@
     } catch (_) { return null; }
   }
 
+
+  function updateYoutubeLinkHint() {
+    const host = $("lessonYoutubeHint");
+    if (!host) return;
+    const raw = $("lessonYoutubeUrl").value.trim();
+    if (!raw) {
+      host.textContent = "أدخل رابط YouTube ليُحفظ تلقائيًا داخل سجل المحاضرة نفسها عند الضغط على «حفظ المحاضرة».";
+      host.className = "muted";
+      return;
+    }
+    const videoId = youtubeVideoId(raw);
+    if (!videoId) {
+      host.textContent = "رابط YouTube غير مكتمل أو غير صالح. راجع الرابط قبل الحفظ.";
+      host.className = "notice error";
+      return;
+    }
+    const lessonName = $("lessonTitle").value.trim() || $("lessonSlug").value.trim() || "المحاضرة الحالية";
+    host.textContent = "✓ سيتم ربط هذا الفيديو مباشرة بالمحاضرة: " + lessonName + " — وسيظهر أعلى محتوى HTML للطالب.";
+    host.className = "notice";
+  }
+
   function validSlug(value, max = 100) {
     return typeof value === "string" &&
       value.length > 0 && value.length <= max &&
@@ -382,7 +403,9 @@
       const meta = document.createElement("div");
       meta.className = "lesson-meta";
       const unitName = units.find(unit => unit.id === item.unit_id)?.title || "مواد إضافية";
-      meta.textContent = unitName + " · " + item.lesson_slug + " · الترتيب " + item.sort_order + (item.storage_path ? " · " + item.storage_path : "");
+      meta.textContent = unitName + " · " + item.lesson_slug + " · الترتيب " + item.sort_order +
+        (item.youtube_url ? " · فيديو YouTube مرتبط" : "") +
+        (item.storage_path ? " · " + item.storage_path : "");
       const state = document.createElement("span");
       state.className = "status" + (item.is_published ? " published" : "");
       state.textContent = item.is_published ? "منشورة للطلاب" : "مسودة / غير منشورة";
@@ -429,6 +452,7 @@
     $("lessonBaseUrl").value = item.source_base_url || "";
     $("lessonFile").value = "";
     $("lessonYoutubeUrl").value = item.youtube_url || "";
+    updateYoutubeLinkHint();
     $("saveLessonButton").textContent = "حفظ تعديل المحاضرة";
     $("lessonForm").dataset.editId = item.id;
     $("lessonForm").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -437,6 +461,7 @@
   function resetLessonForm() {
     $("lessonForm").reset();
     $("lessonYoutubeUrl").value = "";
+    updateYoutubeLinkHint();
     $("lessonSlug").readOnly = false;
     $("lessonCourse").disabled = false;
     $("lessonSort").value = "1";
@@ -641,7 +666,8 @@
         description,
         storage_bucket: storageBucket,
         storage_path: storagePath,
-        content_type: file ? "text/html" : (existingLesson?.content_type || (youtubeUrl ? "video/youtube" : "text/html")),
+        // The database constraint keeps lesson records as text/html; YouTube is stored in youtube_url.
+        content_type: "text/html",
         youtube_url: youtubeUrl || null,
         file_size_bytes: file?.size || undefined,
         is_published: isPublished,
@@ -656,13 +682,26 @@
 
       let result;
       if (editId) {
-        result = await client.from("course_lessons").update(values).eq("id", editId);
+        result = await client.from("course_lessons")
+          .update(values)
+          .eq("id", editId)
+          .select("id,course_slug,lesson_slug,youtube_url")
+          .maybeSingle();
       } else {
         const { data: userData, error: userError } = await client.auth.getUser();
         if (userError || !userData?.user) throw userError || new Error("تعذر التحقق من جلسة المدير.");
-        result = await client.from("course_lessons").insert({ ...values, created_by: userData.user.id });
+        result = await client.from("course_lessons")
+          .insert({ ...values, created_by: userData.user.id })
+          .select("id,course_slug,lesson_slug,youtube_url")
+          .single();
       }
       if (result.error) throw result.error;
+      if (!result.data) {
+        throw new Error("لم يتم تحديث سجل المحاضرة. تحقق من صلاحيات المدير ثم أعد المحاولة.");
+      }
+      if ((result.data.youtube_url || null) !== (youtubeUrl || null)) {
+        throw new Error("تم حفظ المحاضرة لكن لم يتم تأكيد حفظ رابط الفيديو. أعد المحاولة.");
+      }
 
       selectedSlug = courseSlug;
       await loadLessons();
@@ -804,6 +843,9 @@
   $("importAcademyButton").addEventListener("click", () => importAcademyContent());
   $("newUnitButton").addEventListener("click", resetUnitForm);
   $("lessonForm").addEventListener("submit", saveLesson);
+  $("lessonYoutubeUrl").addEventListener("input", updateYoutubeLinkHint);
+  $("lessonTitle").addEventListener("input", updateYoutubeLinkHint);
+  $("lessonSlug").addEventListener("input", updateYoutubeLinkHint);
   $("newCourseButton").addEventListener("click", () => {
     $("courseForm").reset();
     $("courseSlug").readOnly = false;
