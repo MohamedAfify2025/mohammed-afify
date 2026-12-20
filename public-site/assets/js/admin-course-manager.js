@@ -474,6 +474,220 @@
     if (selectedSlug) $("lessonCourse").value = selectedSlug;
   }
 
+
+  async function cloneOdooCourseForNewGroup() {
+    const sourceSlug = "odoo-training";
+    const targetSlug = "odoo-training-group-02";
+    const targetTitle = "دورة تدريب Odoo – المجموعة الجديدة";
+    const button = $("cloneOdooGroupButton");
+    if (!window.confirm(
+      "سيتم إنشاء نسخة مستقلة من دورة Odoo للمجموعة الجديدة، تشمل الوحدات والمحاضرات والاختبارات ونسخ ملفات HTML إلى مسارات تخزين جديدة.\n\n" +
+      "ستُحذف روابط YouTube من النسخة الجديدة فقط. وستُنشأ خطة اشتراك داخلية منفصلة بنفس سعر الخطة الأصلية الحالي (2000 جنيه)، دون نقل أي طالب تلقائيًا.\n\n" +
+      "لن يتم تعديل الدورة الأصلية أو طلابها. هل تريد المتابعة؟"
+    )) return;
+
+    setBusy(button, true, "جارٍ نسخ الكورس...");
+    const uploadedPaths = [];
+    let courseCreated = false;
+    let planId = "";
+    let planLinkCreated = false;
+    let unitRowsCreated = false;
+    let lessonRowsCreated = false;
+
+    try {
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (userError || !userData?.user) throw userError || new Error("انتهت جلسة المدير.");
+
+      const { data: targetExists, error: targetError } = await client
+        .from("course_catalog").select("course_slug").eq("course_slug", targetSlug).maybeSingle();
+      if (targetError) throw targetError;
+      if (targetExists) throw new Error("نسخة المجموعة الجديدة موجودة بالفعل. لن ننشئ نسخة مكررة.");
+
+      const { data: sourceCourse, error: sourceCourseError } = await client
+        .from("course_catalog")
+        .select("course_slug,title,description,is_active,guest_preview_enabled")
+        .eq("course_slug", sourceSlug).single();
+      if (sourceCourseError) throw sourceCourseError;
+
+      const { data: sourceUnits, error: unitsError } = await client
+        .from("course_units")
+        .select("unit_slug,title,description,sort_order,is_published")
+        .eq("course_slug", sourceSlug).order("sort_order", { ascending: true });
+      if (unitsError) throw unitsError;
+
+      const { data: sourceLessons, error: lessonsError } = await client
+        .from("course_lessons")
+        .select("lesson_slug,title,description,storage_bucket,storage_path,content_type,file_size_bytes,is_published,sort_order,unit_id,lesson_type,source_path,source_base_url,content_html")
+        .eq("course_slug", sourceSlug).order("sort_order", { ascending: true });
+      if (lessonsError) throw lessonsError;
+      if (!Array.isArray(sourceUnits) || !sourceUnits.length || !Array.isArray(sourceLessons) || !sourceLessons.length) {
+        throw new Error("لم يتم العثور على الوحدات والمحاضرات كاملة في الكورس الأصلي.");
+      }
+
+      const { data: sourcePlan, error: planReadError } = await client
+        .from("subscription_plans")
+        .select("code,name,description,plan_type,price,currency,duration_days,is_active")
+        .eq("code", "odoo").single();
+      if (planReadError) throw planReadError;
+
+      const { data: sourcePlanCourse, error: planCourseReadError } = await client
+        .from("subscription_plan_courses")
+        .select("can_view_course_page,can_watch_video,can_download,can_take_assessments,can_receive_certificate,can_track_progress")
+        .eq("plan_id", "6edd3197-2e7a-4946-88a7-f6b250d0dcaa")
+        .eq("course_slug", sourceSlug).single();
+      if (planCourseReadError) throw planCourseReadError;
+
+      const { error: courseInsertError } = await client.from("course_catalog").insert({
+        course_slug: targetSlug,
+        title: targetTitle,
+        description: (sourceCourse.description || "دورة تدريب Odoo ERP") + " — نسخة مستقلة للمجموعة الجديدة.",
+        is_active: true,
+        guest_preview_enabled: false
+      });
+      if (courseInsertError) throw courseInsertError;
+      courseCreated = true;
+
+      const unitPayload = sourceUnits.map(unit => ({
+        course_slug: targetSlug,
+        unit_slug: unit.unit_slug,
+        title: unit.title,
+        description: unit.description,
+        sort_order: unit.sort_order,
+        is_published: unit.is_published,
+        created_by: userData.user.id
+      }));
+      const { data: newUnits, error: unitInsertError } = await client
+        .from("course_units").insert(unitPayload).select("id,unit_slug");
+      if (unitInsertError) throw unitInsertError;
+      unitRowsCreated = true;
+      const unitIdBySlug = new Map((newUnits || []).map(unit => [unit.unit_slug, unit.id]));
+      const sourceUnitSlugById = new Map(sourceUnits.map(unit => [unit.id, unit.unit_slug]));
+
+      for (let i = 0; i < sourceLessons.length; i++) {
+        const lesson = sourceLessons[i];
+        const progress = "نسخ المحاضرة " + (i + 1) + " من " + sourceLessons.length + ": " + (lesson.title || lesson.lesson_slug);
+        message(progress);
+
+        const targetPath = targetSlug + "/" + lesson.lesson_slug + ".html";
+        let fileBlob = null;
+        const bucket = lesson.storage_bucket || BUCKET;
+        const { data: originalFile, error: downloadError } = await client.storage.from(bucket).download(lesson.storage_path);
+        if (!downloadError && originalFile) {
+          fileBlob = originalFile;
+        } else if (typeof lesson.content_html === "string" && lesson.content_html.trim()) {
+          fileBlob = new Blob([lesson.content_html], { type: "text/html;charset=UTF-8" });
+        } else {
+          throw new Error("تعذر تنزيل ملف المحاضرة «" + lesson.title + "»، ولا توجد نسخة HTML محفوظة في سجلها.");
+        }
+
+        const { error: uploadError } = await client.storage.from(bucket).upload(targetPath, fileBlob, {
+          contentType: "text/html",
+          cacheControl: "3600",
+          upsert: false
+        });
+        if (uploadError) throw new Error("تعذر نسخ ملف «" + lesson.title + "»: " + uploadError.message);
+        uploadedPaths.push({ bucket, path: targetPath });
+
+        const mappedUnitSlug = lesson.unit_id ? sourceUnitSlugById.get(lesson.unit_id) : null;
+        const newUnitId = mappedUnitSlug ? unitIdBySlug.get(mappedUnitSlug) : null;
+        if (lesson.unit_id && !newUnitId) throw new Error("تعذر مطابقة الوحدة الخاصة بالمحاضرة «" + lesson.title + "».");
+
+        const lessonPayload = {
+          course_slug: targetSlug,
+          lesson_slug: lesson.lesson_slug,
+          title: lesson.title,
+          description: lesson.description,
+          storage_bucket: bucket,
+          storage_path: targetPath,
+          content_type: "text/html",
+          file_size_bytes: fileBlob.size || lesson.file_size_bytes || 1,
+          is_published: lesson.is_published,
+          sort_order: lesson.sort_order,
+          created_by: userData.user.id,
+          unit_id: newUnitId || null,
+          lesson_type: lesson.lesson_type,
+          source_path: lesson.source_path,
+          source_base_url: lesson.source_base_url,
+          content_html: lesson.content_html || null,
+          youtube_url: null
+        };
+        const { error: lessonInsertError } = await client.from("course_lessons").insert(lessonPayload);
+        if (lessonInsertError) throw new Error("تعذر إنشاء سجل المحاضرة «" + lesson.title + "»: " + lessonInsertError.message);
+        lessonRowsCreated = true;
+      }
+
+      const { data: newPlan, error: planInsertError } = await client
+        .from("subscription_plans")
+        .insert({
+          code: "odoo-group-02",
+          name: "دورة تدريب Odoo – المجموعة الجديدة",
+          description: "خطة اشتراك داخلية مستقلة للمجموعة الجديدة من دورة Odoo.",
+          plan_type: sourcePlan.plan_type || "single_course",
+          price: sourcePlan.price,
+          currency: sourcePlan.currency || "EGP",
+          duration_days: sourcePlan.duration_days,
+          is_active: true,
+          is_public: false,
+          created_by: userData.user.id
+        })
+        .select("id").single();
+      if (planInsertError) throw planInsertError;
+      planId = newPlan.id;
+
+      const { error: planLinkError } = await client.from("subscription_plan_courses").insert({
+        plan_id: planId,
+        course_slug: targetSlug,
+        ...sourcePlanCourse
+      });
+      if (planLinkError) throw planLinkError;
+      planLinkCreated = true;
+
+      const { data: verifyLessons, error: verifyError } = await client
+        .from("course_lessons")
+        .select("lesson_slug,youtube_url,storage_bucket,storage_path")
+        .eq("course_slug", targetSlug);
+      if (verifyError) throw verifyError;
+      if ((verifyLessons || []).length !== sourceLessons.length ||
+          (verifyLessons || []).some(item => item.youtube_url !== null || !item.storage_path.startsWith(targetSlug + "/"))) {
+        throw new Error("لم يكتمل التحقق من استقلال ملفات المحاضرات وروابط الفيديو.");
+      }
+
+      selectedSlug = targetSlug;
+      await loadCourses();
+      $("courseSelect").value = targetSlug;
+      await loadSelectedCourse();
+      message("تم إنشاء نسخة المجموعة الجديدة بنجاح: " + sourceUnits.length + " وحدات، " + sourceLessons.length +
+        " محاضرات، دون روابط فيديو. تم إنشاء خطة اشتراك داخلية مستقلة بسعر " +
+        Number(sourcePlan.price).toLocaleString("ar-EG") + " " + (sourcePlan.currency || "EGP") +
+        ". لم يتم نقل أي طالب تلقائيًا.");
+    } catch (error) {
+      const cleanupErrors = [];
+      try {
+        if (planLinkCreated && planId) await client.from("subscription_plan_courses").delete().eq("plan_id", planId).eq("course_slug", targetSlug);
+        if (planId) await client.from("subscription_plans").delete().eq("id", planId);
+        if (lessonRowsCreated || courseCreated) await client.from("course_lessons").delete().eq("course_slug", targetSlug);
+        if (unitRowsCreated || courseCreated) await client.from("course_units").delete().eq("course_slug", targetSlug);
+        if (courseCreated) await client.from("course_catalog").delete().eq("course_slug", targetSlug);
+        const byBucket = new Map();
+        for (const item of uploadedPaths) {
+          const list = byBucket.get(item.bucket) || [];
+          list.push(item.path);
+          byBucket.set(item.bucket, list);
+        }
+        for (const [bucket, paths] of byBucket) {
+          const { error: removeError } = await client.storage.from(bucket).remove(paths);
+          if (removeError) cleanupErrors.push(removeError.message);
+        }
+      } catch (cleanupError) {
+        cleanupErrors.push(cleanupError.message || "تعذر إكمال التنظيف التلقائي.");
+      }
+      const suffix = cleanupErrors.length ? " ملاحظة: تعذر تنظيف بعض العناصر المؤقتة: " + cleanupErrors.join("؛ ") : "";
+      message((error.message || "تعذر نسخ الكورس للمجموعة الجديدة.") + suffix, true);
+    } finally {
+      setBusy(button, false);
+    }
+  }
+
   async function importAcademyContent() {
     const items = SOURCE_IMPORTS[selectedSlug] || [];
     if (!items.length) return message("لا يوجد مصدر أكاديمية محدد لهذا المقرر.", true);
@@ -841,6 +1055,7 @@
   $("courseForm").addEventListener("submit", saveCourse);
   $("unitForm").addEventListener("submit", saveUnit);
   $("importAcademyButton").addEventListener("click", () => importAcademyContent());
+  $("cloneOdooGroupButton").addEventListener("click", cloneOdooCourseForNewGroup);
   $("newUnitButton").addEventListener("click", resetUnitForm);
   $("lessonForm").addEventListener("submit", saveLesson);
   $("lessonYoutubeUrl").addEventListener("input", updateYoutubeLinkHint);
