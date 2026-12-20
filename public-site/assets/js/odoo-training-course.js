@@ -40,25 +40,36 @@ function openLesson(lesson,button){
     const{data:contentRow,error:contentError}=await db.from("course_lessons").select("content_html,storage_bucket,storage_path").eq("id",lesson.id).maybeSingle();
     if(contentError)throw contentError;
     let source=typeof contentRow?.content_html==="string"?contentRow.content_html:"";
+    const videoId=getYouTubeVideoId(lesson.youtube_url);
     if(!source.trim()){
-      const{data,error}=await db.storage.from(contentRow?.storage_bucket||lesson.storage_bucket).download(contentRow?.storage_path||lesson.storage_path);
-      if(error||!data)throw error||new Error("لم يتم العثور على محتوى هذه المحاضرة في قاعدة البيانات أو التخزين الخاص.");
-      source=await data.text();
+      const bucket=contentRow?.storage_bucket||lesson.storage_bucket;
+      const path=contentRow?.storage_path||lesson.storage_path;
+      if(bucket&&path){
+        const{data,error}=await db.storage.from(bucket).download(path);
+        if(error||!data){if(!videoId)throw error||new Error("لم يتم العثور على محتوى هذه المحاضرة في قاعدة البيانات أو التخزين الخاص.");}
+        else source=await data.text();
+      }else if(!videoId)throw new Error("لم يتم العثور على محتوى HTML أو فيديو لهذه المحاضرة.");
     }
-    if(!/<html[\s>]/i.test(source)||!/<head[\s>]/i.test(source))throw new Error("ملف المحاضرة ليس صفحة HTML صالحة.");
+    if(source.trim()&&(!/<html[\s>]/i.test(source)||!/<head[\s>]/i.test(source)))throw new Error("ملف المحاضرة ليس صفحة HTML صالحة.");
+    if(!source.trim()&&!videoId)throw new Error("لا يوجد محتوى HTML أو فيديو مرتبط بهذه المحاضرة.");
     const bridge='<script>(function(){var k="sc_reader_size_v2",v="medium";try{var x=parent.localStorage.getItem(k);if(["small","medium","large","xlarge"].indexOf(x)>=0)v=x;}catch(e){}var d={};d[k]=v;var s={getItem:function(n){return Object.prototype.hasOwnProperty.call(d,n)?d[n]:null;},setItem:function(n,x){d[n]=String(x);if(n===k){try{parent.localStorage.setItem(n,String(x));}catch(e){}}},removeItem:function(n){delete d[n];try{parent.localStorage.removeItem(n);}catch(e){}}};try{Object.defineProperty(window,"localStorage",{configurable:true,value:s});}catch(e){window.localStorage=s;}})();</'+'script>';
-    const injected=source.replace(/<head\b[^>]*>/i,h=>h+bridge);
-    if(injected===source)throw new Error("تعذر تهيئة ملف المحاضرة.");
-    const blob=new Blob([injected],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),frame=$("lessonFrame");
+    const injected=source?source.replace(/<head\b[^>]*>/i,h=>h+bridge):"";
+    if(source&&injected===source)throw new Error("تعذر تهيئة ملف المحاضرة.");
+    const frame=$("lessonFrame");
     frame.src="about:blank";
+    frame.hidden=!source.trim();
     if(frameUrl)URL.revokeObjectURL(frameUrl);
-    frameUrl=url;
+    frameUrl="";
+    if(source.trim()){
+      const blob=new Blob([injected],{type:"text/html;charset=utf-8"});
+      frameUrl=URL.createObjectURL(blob);
+      frame.src=frameUrl;
+    }
     $("lessonTitle").textContent=lesson.title||"المحاضرة";
     showLessonVideo(lesson);
     $("lessonViewer").classList.add("open");
-    frame.src=url;
     $("lessonViewer").scrollIntoView({behavior:"smooth",block:"start"});
-    note(lesson.youtube_url?"تم فتح فيديو YouTube والمحتوى التفاعلي داخل صفحة الدورة.":"تم فتح المحتوى التفاعلي للمحاضرة داخل صفحة الدورة.");
+    note(lesson.youtube_url&&source.trim()?"تم فتح فيديو YouTube ومحتوى المحاضرة داخل صفحة الدورة.":(lesson.youtube_url?"تم فتح فيديو المحاضرة من YouTube.":"تم فتح محتوى المحاضرة التفاعلي."));
   })().catch(e=>note(e.message||"تعذر فتح المحاضرة.","error")).finally(()=>{if(button)button.disabled=false;});
 }function addLesson(lesson,host){const row=document.createElement("div");row.className="lesson-entry";const copy=document.createElement("div");copy.className="lesson-entry-copy";const title=document.createElement("strong");title.textContent=lesson.title||lesson.lesson_slug;const small=document.createElement("small");const kind=lesson.lesson_type==="assessment"?"اختبار":lesson.lesson_type==="resource"?"مادة إضافية":lesson.lesson_type==="overview"?"نظرة عامة":"محاضرة";small.textContent=kind+(lesson.youtube_url?" · فيديو YouTube":"")+(admin&&!lesson.is_published?" · مسودة للمدير فقط":"");copy.append(title,small);const button=document.createElement("button");button.type="button";button.className="lesson-open";button.textContent=lesson.youtube_url?"فتح المحاضرة + الفيديو":"فتح المحتوى";button.addEventListener("click",()=>openLesson(lesson,button));row.append(copy,button);host.append(row);}
 function render(){const host=$("unitGrid");host.replaceChildren();$("unitCount").textContent=units.length;$("lessonCount").textContent=lessons.length;if(!units.length){$("curriculumMessage").textContent="لم تُنشأ وحدات تعليمية لهذا المقرر بعد.";return;}for(const unit of units){const card=document.createElement("article");card.className="unit-card";const top=document.createElement("div");top.className="unit-top";const number=document.createElement("span");number.className="unit-number";number.textContent=String(unit.sort_order).padStart(2,"0");const h=document.createElement("h3");h.textContent=unit.title;top.append(number,h);const p=document.createElement("p");p.textContent=unit.description||"موضوعات الوحدة والمحاضرات التطبيقية.";const count=document.createElement("span");count.className="lesson-count";const list=document.createElement("div");list.className="lesson-list";const items=lessons.filter(x=>x.unit_id===unit.id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));count.textContent=items.length+" مادة تعليمية";if(items.length)items.forEach(x=>addLesson(x,list));else{const empty=document.createElement("div");empty.className="empty";empty.textContent=admin?"الوحدة جاهزة. أضف ملف المحاضرة من إدارة محتوى الدورة ليظهر هنا.":"سيظهر محتوى الوحدة هنا بعد نشر المحاضرة.";list.append(empty);}card.append(top,p,count,list);host.append(card);}const loose=lessons.filter(x=>!x.unit_id);if(loose.length){const card=document.createElement("article");card.className="unit-card";const h=document.createElement("h3");h.textContent="مواد إضافية";const list=document.createElement("div");list.className="lesson-list";loose.forEach(x=>addLesson(x,list));card.append(h,list);host.append(card);}$("curriculumMessage").hidden=true;host.hidden=false;}
