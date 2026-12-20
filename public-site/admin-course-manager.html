@@ -129,9 +129,10 @@
             <div><label for="lessonBaseUrl">مجلد الملفات والصور المرتبطة (اختياري)</label><input id="lessonBaseUrl" type="url" value="https://mohamedafify2025.github.io/mohammed-afify/academy/"></div>
           </div>
           <div class="grid">
-            <div><label for="lessonYoutubeUrl">رابط فيديو YouTube (يظهر أعلى محتوى المحاضرة)</label><input id="lessonYoutubeUrl" type="url" inputmode="url" placeholder="https://youtu.be/..." autocomplete="url"></div>
+            <div><label for="lessonYoutubeUrl">رابط فيديو YouTube (يرتبط بهذه المحاضرة تلقائياً)</label><input id="lessonYoutubeUrl" type="url" inputmode="url" placeholder="https://youtu.be/..." autocomplete="url"></div>
             <div><label for="lessonFile">ملف المحاضرة HTML (اختياري)</label><input id="lessonFile" type="file" accept=".html,text/html"></div>
           </div>
+          <p id="lessonYoutubeHint" class="muted" role="status">أدخل رابط YouTube ليُحفظ تلقائيًا داخل سجل المحاضرة نفسها عند الضغط على «حفظ المحاضرة».</p>
           <div class="grid">
             <div><label for="lessonSort">ترتيب المحاضرة</label><input id="lessonSort" type="number" min="1" max="9999" value="1" required></div>
             <div><label class="check"><input id="lessonPublish" type="checkbox"> نشر للطلاب</label></div>
@@ -158,6 +159,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/membership-config.js"></script>
-<script src="assets/js/admin-course-manager.js?v=20261220-youtube-html-v2" defer></script>
+<script src="assets/js/admin-course-manager.js?v=20261220-youtube-autolink-v3" defer></script>
 </body>
 </html>
