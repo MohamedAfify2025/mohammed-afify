@@ -47,13 +47,27 @@
       videoWrap.hidden = !videoId;
       videoFrame.src = videoId ? "https://www.youtube-nocookie.com/embed/" + videoId + "?rel=0" : "about:blank";
       let source = "";
-      if (lesson.content_type !== "video/youtube") {
-        // Storage RLS validates the signed-in user before returning the private HTML object.
-        const { data, error } = await client.storage.from(lesson.storage_bucket).download(lesson.storage_path);
-        if (error || !data) {
-          if (!videoId) throw error || new Error("تعذر تحميل ملف المحاضرة.");
-        } else {
-          source = await data.text();
+      // Read HTML stored on the lesson record first; older lessons may still use private Storage.
+      const { data: contentRow, error: contentError } = await client
+        .from("course_lessons")
+        .select("content_html,storage_bucket,storage_path")
+        .eq("course_slug", lesson.course_slug)
+        .eq("lesson_slug", lesson.lesson_slug)
+        .maybeSingle();
+      if (contentError) throw contentError;
+      source = typeof contentRow?.content_html === "string" ? contentRow.content_html : "";
+      if (!source.trim()) {
+        const bucket = contentRow?.storage_bucket || lesson.storage_bucket;
+        const path = contentRow?.storage_path || lesson.storage_path;
+        if (bucket && path) {
+          const { data, error } = await client.storage.from(bucket).download(path);
+          if (error || !data) {
+            if (!videoId) throw error || new Error("تعذر تحميل ملف المحاضرة.");
+          } else {
+            source = await data.text();
+          }
+        } else if (!videoId) {
+          throw new Error("لا يوجد ملف HTML أو فيديو مرتبط بهذه المحاضرة.");
         }
       }
       if (source && (!/<html[\s>]/i.test(source) || !/<head[\s>]/i.test(source))) {
