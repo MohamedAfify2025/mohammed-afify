@@ -511,7 +511,7 @@
 
       const { data: sourceUnits, error: unitsError } = await client
         .from("course_units")
-        .select("unit_slug,title,description,sort_order,is_published")
+        .select("id,unit_slug,title,description,sort_order,is_published")
         .eq("course_slug", sourceSlug).order("sort_order", { ascending: true });
       if (unitsError) throw unitsError;
 
@@ -526,14 +526,14 @@
 
       const { data: sourcePlan, error: planReadError } = await client
         .from("subscription_plans")
-        .select("code,name,description,plan_type,price,currency,duration_days,is_active")
+        .select("id,code,name,description,plan_type,price,currency,duration_days,is_active")
         .eq("code", "odoo").single();
       if (planReadError) throw planReadError;
 
       const { data: sourcePlanCourse, error: planCourseReadError } = await client
         .from("subscription_plan_courses")
         .select("can_view_course_page,can_watch_video,can_download,can_take_assessments,can_receive_certificate,can_track_progress")
-        .eq("plan_id", "6edd3197-2e7a-4946-88a7-f6b250d0dcaa")
+        .eq("plan_id", sourcePlan.id)
         .eq("course_slug", sourceSlug).single();
       if (planCourseReadError) throw planCourseReadError;
 
