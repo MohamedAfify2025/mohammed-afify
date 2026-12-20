@@ -641,7 +641,7 @@
         description,
         storage_bucket: storageBucket,
         storage_path: storagePath,
-        content_type: file ? "text/html" : (youtubeUrl ? "video/youtube" : (existingLesson?.content_type || "text/html")),
+        content_type: file ? "text/html" : (existingLesson?.content_type || (youtubeUrl ? "video/youtube" : "text/html")),
         youtube_url: youtubeUrl || null,
         file_size_bytes: file?.size || undefined,
         is_published: isPublished,
