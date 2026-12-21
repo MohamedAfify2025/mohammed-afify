@@ -529,8 +529,8 @@
       const { error: courseInsertError } = await client.from("course_catalog").insert({
         course_slug: targetSlug,
         title: targetTitle,
-        description: (sourceCourse.description || "دورة تدريب Odoo ERP") + " — النسخة الثانية المستقلة بدون فيديو.",
-        is_active: true,
+        description: (sourceCourse.description || "دورة تدريب Odoo ERP") + " — النسخة الثانية المستقلة بدون فيديو، محفوظة كمسودة للمراجعة.",
+        is_active: false,
         guest_preview_enabled: false
       });
       if (courseInsertError) throw courseInsertError;
@@ -542,7 +542,7 @@
         title: unit.title,
         description: unit.description,
         sort_order: unit.sort_order,
-        is_published: unit.is_published,
+        is_published: false,
         created_by: userData.user.id
       }));
       const { data: newUnits, error: unitInsertError } = await client
@@ -590,7 +590,7 @@
           storage_path: targetPath,
           content_type: "text/html",
           file_size_bytes: fileBlob.size || lesson.file_size_bytes || 1,
-          is_published: lesson.is_published,
+          is_published: false,
           sort_order: lesson.sort_order,
           created_by: userData.user.id,
           unit_id: newUnitId || null,
@@ -620,7 +620,7 @@
       $("courseSelect").value = targetSlug;
       await loadSelectedCourse();
       message("تم إنشاء دورة تدريب Odoo 2 بنجاح: " + sourceUnits.length + " وحدات و" + sourceLessons.length +
-        " محاضرات، مع نسخ ملفات HTML إلى مسارات مستقلة وحذف جميع روابط YouTube. الدورة الأصلية لم تتغير، ولم يتم نقل أي طالب أو إنشاء اشتراك تلقائي.");
+        " محاضرات، دون روابط YouTube، وبملفات HTML مستقلة. حُفظت كمسودة غير منشورة للمراجعة؛ الدورة الأصلية لم تتغير ولم يتم نقل أي طالب.");
     } catch (error) {
       const cleanupErrors = [];
       try {
