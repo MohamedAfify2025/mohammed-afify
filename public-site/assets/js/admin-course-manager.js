@@ -558,24 +558,26 @@
         message(progress);
 
         const targetPath = targetSlug + "/" + lesson.lesson_slug + ".html";
-        let fileBlob = null;
         const bucket = lesson.storage_bucket || BUCKET;
-        const { data: originalFile, error: downloadError } = await client.storage.from(bucket).download(lesson.storage_path);
-        if (!downloadError && originalFile) {
-          fileBlob = originalFile;
-        } else if (typeof lesson.content_html === "string" && lesson.content_html.trim()) {
-          fileBlob = new Blob([lesson.content_html], { type: "text/html;charset=UTF-8" });
-        } else {
-          throw new Error("تعذر تنزيل ملف المحاضرة «" + lesson.title + "»، ولا توجد نسخة HTML محفوظة في سجلها.");
+        let htmlContent = typeof lesson.content_html === "string" ? lesson.content_html : "";
+
+        // Most lessons already store their complete HTML in the database.
+        // The first lesson is an older Storage-only record, so download it once and store its HTML in the new row.
+        if (!htmlContent.trim()) {
+          const { data: originalFile, error: downloadError } = await client.storage
+            .from(bucket)
+            .download(lesson.storage_path);
+          if (downloadError || !originalFile) {
+            throw new Error("تعذر قراءة محتوى المحاضرة «" + lesson.title + "»: " +
+              (downloadError?.message || "لم يتم العثور على ملف HTML أو نسخة محفوظة."));
+          }
+          htmlContent = await originalFile.text();
         }
 
-        const { error: uploadError } = await client.storage.from(bucket).upload(targetPath, fileBlob, {
-          contentType: "text/html",
-          cacheControl: "3600",
-          upsert: false
-        });
-        if (uploadError) throw new Error("تعذر نسخ ملف «" + lesson.title + "»: " + uploadError.message);
-        uploadedPaths.push({ bucket, path: targetPath });
+        if (!/<html[\\s>]/i.test(htmlContent) || !/<head[\\s>]/i.test(htmlContent)) {
+          throw new Error("محتوى المحاضرة «" + lesson.title + "» ليس صفحة HTML صالحة.");
+        }
+        const htmlSize = new Blob([htmlContent], { type: "text/html;charset=UTF-8" }).size;
 
         const mappedUnitSlug = lesson.unit_id ? sourceUnitSlugById.get(lesson.unit_id) : null;
         const newUnitId = mappedUnitSlug ? unitIdBySlug.get(mappedUnitSlug) : null;
@@ -589,7 +591,7 @@
           storage_bucket: bucket,
           storage_path: targetPath,
           content_type: "text/html",
-          file_size_bytes: fileBlob.size || lesson.file_size_bytes || 1,
+          file_size_bytes: htmlSize || lesson.file_size_bytes || 1,
           is_published: false,
           sort_order: lesson.sort_order,
           created_by: userData.user.id,
@@ -597,7 +599,7 @@
           lesson_type: lesson.lesson_type,
           source_path: lesson.source_path,
           source_base_url: lesson.source_base_url,
-          content_html: lesson.content_html || null,
+          content_html: htmlContent,
           youtube_url: null
         };
         const { error: lessonInsertError } = await client.from("course_lessons").insert(lessonPayload);
