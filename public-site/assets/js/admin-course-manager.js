@@ -574,7 +574,7 @@
           htmlContent = await originalFile.text();
         }
 
-        if (!/<html[\\s>]/i.test(htmlContent) || !/<head[\\s>]/i.test(htmlContent)) {
+        if (!/<html[\s>]/i.test(htmlContent) || !/<head[\s>]/i.test(htmlContent)) {
           throw new Error("محتوى المحاضرة «" + lesson.title + "» ليس صفحة HTML صالحة.");
         }
         const htmlSize = new Blob([htmlContent], { type: "text/html;charset=UTF-8" }).size;
