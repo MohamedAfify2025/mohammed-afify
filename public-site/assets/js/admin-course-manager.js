@@ -191,6 +191,11 @@
   async function loadSelectedCourse() {
     const course = courses.find((item) => item.course_slug === selectedSlug);
     if (!course) return;
+    const cloneCard = $("cloneOdooCourseCard");
+    const cloneButton = $("cloneOdooVersion2Button");
+    const version2Exists = courses.some((item) => item.course_slug === "odoo-training-2");
+    if (cloneCard) cloneCard.hidden = selectedSlug !== "odoo-training" || version2Exists;
+    if (cloneButton) cloneButton.disabled = version2Exists;
     $("courseSelect").value = selectedSlug;
     $("lessonCourse").value = selectedSlug;
     $("courseSlug").value = course.course_slug;
@@ -475,22 +480,19 @@
   }
 
 
-  async function cloneOdooCourseForNewGroup() {
+  async function cloneOdooCourseVersion2() {
     const sourceSlug = "odoo-training";
-    const targetSlug = "odoo-training-group-02";
-    const targetTitle = "دورة تدريب Odoo – المجموعة الجديدة";
-    const button = $("cloneOdooGroupButton");
+    const targetSlug = "odoo-training-2";
+    const targetTitle = "دورة تدريب Odoo 2";
+    const button = $("cloneOdooVersion2Button");
     if (!window.confirm(
-      "سيتم إنشاء نسخة مستقلة من دورة Odoo للمجموعة الجديدة، تشمل الوحدات والمحاضرات والاختبارات ونسخ ملفات HTML إلى مسارات تخزين جديدة.\n\n" +
-      "ستُحذف روابط YouTube من النسخة الجديدة فقط. وستُنشأ خطة اشتراك داخلية منفصلة بنفس سعر الخطة الأصلية الحالي (2000 جنيه)، دون نقل أي طالب تلقائيًا.\n\n" +
-      "لن يتم تعديل الدورة الأصلية أو طلابها. هل تريد المتابعة؟"
+      "سيتم إنشاء دورة تدريب Odoo 2 بنسخة مستقلة من الوحدات والمحاضرات والاختبارات وملفات HTML، مع حذف روابط YouTube ونسخ ملفات HTML إلى مسارات تخزين جديدة.\n\n" +
+      "ستظل دورة Odoo الأصلية كما هي تمامًا. لن يتم نقل الطلاب أو إنشاء اشتراكات تلقائيًا. هل تريد المتابعة؟"
     )) return;
 
-    setBusy(button, true, "جارٍ نسخ الكورس...");
+    setBusy(button, true, "جارٍ إنشاء دورة Odoo 2...");
     const uploadedPaths = [];
     let courseCreated = false;
-    let planId = "";
-    let planLinkCreated = false;
     let unitRowsCreated = false;
     let lessonRowsCreated = false;
 
@@ -501,7 +503,7 @@
       const { data: targetExists, error: targetError } = await client
         .from("course_catalog").select("course_slug").eq("course_slug", targetSlug).maybeSingle();
       if (targetError) throw targetError;
-      if (targetExists) throw new Error("نسخة المجموعة الجديدة موجودة بالفعل. لن ننشئ نسخة مكررة.");
+      if (targetExists) throw new Error("دورة Odoo 2 موجودة بالفعل. لن ننشئ نسخة مكررة.");
 
       const { data: sourceCourse, error: sourceCourseError } = await client
         .from("course_catalog")
@@ -524,23 +526,10 @@
         throw new Error("لم يتم العثور على الوحدات والمحاضرات كاملة في الكورس الأصلي.");
       }
 
-      const { data: sourcePlan, error: planReadError } = await client
-        .from("subscription_plans")
-        .select("id,code,name,description,plan_type,price,currency,duration_days,is_active")
-        .eq("code", "odoo").single();
-      if (planReadError) throw planReadError;
-
-      const { data: sourcePlanCourse, error: planCourseReadError } = await client
-        .from("subscription_plan_courses")
-        .select("can_view_course_page,can_watch_video,can_download,can_take_assessments,can_receive_certificate,can_track_progress")
-        .eq("plan_id", sourcePlan.id)
-        .eq("course_slug", sourceSlug).single();
-      if (planCourseReadError) throw planCourseReadError;
-
       const { error: courseInsertError } = await client.from("course_catalog").insert({
         course_slug: targetSlug,
         title: targetTitle,
-        description: (sourceCourse.description || "دورة تدريب Odoo ERP") + " — نسخة مستقلة للمجموعة الجديدة.",
+        description: (sourceCourse.description || "دورة تدريب Odoo ERP") + " — النسخة الثانية المستقلة بدون فيديو.",
         is_active: true,
         guest_preview_enabled: false
       });
@@ -616,32 +605,6 @@
         lessonRowsCreated = true;
       }
 
-      const { data: newPlan, error: planInsertError } = await client
-        .from("subscription_plans")
-        .insert({
-          code: "odoo-group-02",
-          name: "دورة تدريب Odoo – المجموعة الجديدة",
-          description: "خطة اشتراك داخلية مستقلة للمجموعة الجديدة من دورة Odoo.",
-          plan_type: sourcePlan.plan_type || "single_course",
-          price: sourcePlan.price,
-          currency: sourcePlan.currency || "EGP",
-          duration_days: sourcePlan.duration_days,
-          is_active: true,
-          is_public: false,
-          created_by: userData.user.id
-        })
-        .select("id").single();
-      if (planInsertError) throw planInsertError;
-      planId = newPlan.id;
-
-      const { error: planLinkError } = await client.from("subscription_plan_courses").insert({
-        plan_id: planId,
-        course_slug: targetSlug,
-        ...sourcePlanCourse
-      });
-      if (planLinkError) throw planLinkError;
-      planLinkCreated = true;
-
       const { data: verifyLessons, error: verifyError } = await client
         .from("course_lessons")
         .select("lesson_slug,youtube_url,storage_bucket,storage_path")
@@ -656,15 +619,11 @@
       await loadCourses();
       $("courseSelect").value = targetSlug;
       await loadSelectedCourse();
-      message("تم إنشاء نسخة المجموعة الجديدة بنجاح: " + sourceUnits.length + " وحدات، " + sourceLessons.length +
-        " محاضرات، دون روابط فيديو. تم إنشاء خطة اشتراك داخلية مستقلة بسعر " +
-        Number(sourcePlan.price).toLocaleString("ar-EG") + " " + (sourcePlan.currency || "EGP") +
-        ". لم يتم نقل أي طالب تلقائيًا.");
+      message("تم إنشاء دورة تدريب Odoo 2 بنجاح: " + sourceUnits.length + " وحدات و" + sourceLessons.length +
+        " محاضرات، مع نسخ ملفات HTML إلى مسارات مستقلة وحذف جميع روابط YouTube. الدورة الأصلية لم تتغير، ولم يتم نقل أي طالب أو إنشاء اشتراك تلقائي.");
     } catch (error) {
       const cleanupErrors = [];
       try {
-        if (planLinkCreated && planId) await client.from("subscription_plan_courses").delete().eq("plan_id", planId).eq("course_slug", targetSlug);
-        if (planId) await client.from("subscription_plans").delete().eq("id", planId);
         if (lessonRowsCreated || courseCreated) await client.from("course_lessons").delete().eq("course_slug", targetSlug);
         if (unitRowsCreated || courseCreated) await client.from("course_units").delete().eq("course_slug", targetSlug);
         if (courseCreated) await client.from("course_catalog").delete().eq("course_slug", targetSlug);
@@ -682,7 +641,7 @@
         cleanupErrors.push(cleanupError.message || "تعذر إكمال التنظيف التلقائي.");
       }
       const suffix = cleanupErrors.length ? " ملاحظة: تعذر تنظيف بعض العناصر المؤقتة: " + cleanupErrors.join("؛ ") : "";
-      message((error.message || "تعذر نسخ الكورس للمجموعة الجديدة.") + suffix, true);
+      message((error.message || "تعذر إنشاء دورة Odoo 2.") + suffix, true);
     } finally {
       setBusy(button, false);
     }
@@ -1055,7 +1014,7 @@
   $("courseForm").addEventListener("submit", saveCourse);
   $("unitForm").addEventListener("submit", saveUnit);
   $("importAcademyButton").addEventListener("click", () => importAcademyContent());
-  $("cloneOdooGroupButton").addEventListener("click", cloneOdooCourseForNewGroup);
+  $("cloneOdooVersion2Button").addEventListener("click", cloneOdooCourseVersion2);
   $("newUnitButton").addEventListener("click", resetUnitForm);
   $("lessonForm").addEventListener("submit", saveLesson);
   $("lessonYoutubeUrl").addEventListener("input", updateYoutubeLinkHint);
